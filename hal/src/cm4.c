@@ -78,8 +78,8 @@ void cm4_executeprogram(uint32_t* exe){
 	__ISB();
 
 	// Get PC and SP of application region
-	uint32_t msp  = exe[0];
-	uint32_t psp  = 0;
+	uint32_t msp = exe[0];
+	uint32_t psp = 0;
 	__set_CONTROL(0); // Change from PSP to MSP
 
 	asm volatile (	"MSR msp, %0\n"	//Set the Main Stack Pointer
@@ -106,6 +106,13 @@ void cm4_executeprogram(uint32_t* exe){
 				: "r" (msp), "r" (psp), "r" (exe)
 				:
 				);
+}
+
+/*!****************************************************************************
+ * @brief
+ */
+void cm4_enableccm(void){
+	RCC->AHB1ENR |= RCC_AHB1ENR_CCMDATARAMEN;
 }
 
 /******************************** END OF FILE ********************************/

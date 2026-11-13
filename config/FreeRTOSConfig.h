@@ -41,7 +41,7 @@
 /* Memory allocation related definitions. */
 #define configSUPPORT_STATIC_ALLOCATION         ( 1 )
 #define configSUPPORT_DYNAMIC_ALLOCATION        ( 1 )
-#define configTOTAL_HEAP_SIZE                   ( 36 * 1024 )
+#define configTOTAL_HEAP_SIZE                   ( 42 * 1024 )
 #define configAPPLICATION_ALLOCATED_HEAP        ( 0 )
 
 /* Hook function related definitions. */
@@ -125,6 +125,7 @@ unsigned long vGetTimerForRunTimeStats(void);
 #define TCPIP_TSK_PRIO			5
 #define TCPMODBUS_TSK_PRIO		4
 #define HTTP_TSK_PRIO			3
+#define TRK_TSK_PRIO			3
 #define OSMONITOR_TSK_PRIO		2
 #define STARTUP_TSK_PRIO		1
 #define BASE_TSK_PRIO			1
@@ -138,6 +139,7 @@ unsigned long vGetTimerForRunTimeStats(void);
 #define TCPIP_SZ_STACK			512
 #define TCPMODBUS_TSK_SZ_STACK	512
 #define HTTP_TSK_SZ_STACK		512
+#define TRK_TSK_SZ_STACK		512
 #define STARTUP_TSK_SZ_STACK	512
 #define BASE_TSK_SZ_STACK		512
 #define CHARG_TSK_SZ_STACK		512

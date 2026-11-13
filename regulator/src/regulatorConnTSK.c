@@ -49,7 +49,7 @@ static uint16_t enabled;
 static uint8_t *mobusRequstData;
 static uint16_t *mobusRequstLen;
 static bool mobusRequstResult;
-static bool gremote;
+static bool modbusTunnelEn;
 static bool connected = true;
 static const uint16_t defaultslave = 1;
 
@@ -255,7 +255,7 @@ bool reg_setCurrentPoint(int32_t uA, uint8_t number){
 	return reg_setCalibrationTime();
 }
 
-bool reg_modbusRequest(uint8_t *req, uint16_t *req_length){
+bool reg_modbusTunnelRequest(uint8_t *req, uint16_t *req_length){
 	mobusRequstData = req;
 	mobusRequstLen = req_length;
 	BaseType_t osres = xSemaphoreTake(tcpSem, 1000);
@@ -265,12 +265,12 @@ bool reg_modbusRequest(uint8_t *req, uint16_t *req_length){
 	return mobusRequstResult;
 }
 
-void reg_setremote(bool rem){
-	gremote = rem;
+void reg_modbusTunnelEnable(bool enable){
+	modbusTunnelEn = enable;
 }
 
 bool reg_getremote(void){
-	return gremote;
+	return modbusTunnelEn;
 }
 
 static bool writeReg(modbus_t *ctx, uint16_t addr, uint16_t value){
@@ -356,7 +356,7 @@ void regulatorConnTSK(void *pPrm){
 		xSemaphoreGive(regulatorMutex);
 
 		// Set target local value
-		if(gremote == false){
+		if(modbusTunnelEn == false){
 			int32_t number = sizeof(lpcalRegTarget)/sizeof(uint16_t);
 			if(writeRegs(ctx, 0x0100, &lpcalRegTarget, number)){
 				errorCount = 0;

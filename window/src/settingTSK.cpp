@@ -42,6 +42,32 @@ ItemState updateDST(const MenuItem* m){
 }
 
 /*!****************************************************************************
+ * @brief    get RTC trim
+ */
+ItemState getRtcTrim(const MenuItem* m){
+	(void)m;
+	int16_t trim = 0;
+	if(rtc_get_calibration(&trim)){
+		Prm::rtctrim.val = trim;
+		return ItemState { true, "" };
+	}else{
+		return ItemState { true, "Get trim error" };
+	}
+}
+
+/*!****************************************************************************
+ * @brief    set RTC trim
+ */
+ItemState setRtcTrim(const MenuItem* m){
+	(void)m;
+	if(rtc_set_calibration(Prm::rtctrim.val)){
+		return ItemState { true, "" };
+	}else{
+		return ItemState { true, "Set trim error" };
+	}
+}
+
+/*!****************************************************************************
  * @brief    Calibrate date select callback
  */
 ItemState calibrDateSelect(const MenuItem* m){
@@ -225,7 +251,7 @@ ItemState updateReg(const MenuItem* m){
 ItemState saveSettings(const MenuItem* m){
 	(void)m;
 
-	Prm::save_settings.val = Prm::save_do;
+	Prm::reg_save_settings.val = Prm::save_do;
 	if(reg_saveSettingsSet(reg_save_do)){
 		return ItemState { true, "" };
 	}else{
@@ -241,7 +267,7 @@ ItemState updateSaveSettings(const MenuItem* m){
 
 	regSave_t save;
 	if(reg_saveSettingsGet(&save)){
-		Prm::save_settings.val = save;
+		Prm::reg_save_settings.val = save;
 		return ItemState { true, "" };
 	}else{
 		return ItemState { false, "error connect"};
@@ -391,6 +417,8 @@ m2,
 		m243,
 		m244,
 		m245,
+	m25,
+		m250,
 m3,
 	m30,
 	m31,
@@ -409,7 +437,10 @@ m5,
 	m51,
 	m52,
 	m53,
-	m54;
+	m54,
+m6,
+	m60,
+	m61;
 
 const MenuItem
 m1("Regulator", nullptr, true, 0, nullptr, nullptr, nullptr, nullptr, &m2, nullptr, &m11),
@@ -471,10 +502,10 @@ m1("Regulator", nullptr, true, 0, nullptr, nullptr, nullptr, nullptr, &m2, nullp
 		m172("iIntegration", &Prm::iintegration, true, 0, setAcquisition, nullptr, nullptr, nullptr, &m173, &m171),
 		m173("iFilter", &Prm::ifilter, true, 0, setAcquisition, nullptr, nullptr, nullptr, nullptr, &m172),
 
-	m19("Save", &Prm::save_settings, true, 0, saveSettings, nullptr, nullptr, updateSaveSettings, nullptr, &m17, nullptr),
+	m19("Save", &Prm::reg_save_settings, true, 0, saveSettings, nullptr, nullptr, updateSaveSettings, nullptr, &m17, nullptr),
 
 m2("Date&Time", nullptr, true, 0, nullptr, nullptr, nullptr, nullptr, &m3, &m1, &m20),
-	m20("Clock", &Prm::utcTime, true, 0, nullptr, rtcSelect, rtcUnselect, nullptr, &m21, nullptr, nullptr, clockEditor),
+	m20("DateTime", &Prm::utcTime, true, 0, nullptr, rtcSelect, rtcUnselect, nullptr, &m21, nullptr, nullptr, clockEditor),
 	m21("Time Zone", &Prm::timezone, true, 0, nullptr, nullptr, nullptr, nullptr, &m22, &m20),
 	m22("DST", &Prm::dstOnOff, true, 0, nullptr, nullptr, nullptr, nullptr, &m23, &m21),
 	m23("Start", nullptr, true, 0, nullptr, nullptr, updateDST, nullptr, &m24, &m22, &m230),
@@ -484,13 +515,15 @@ m2("Date&Time", nullptr, true, 0, nullptr, nullptr, nullptr, nullptr, &m3, &m1, 
 		m233("Hour", &Prm::DSTSHour, true, 0, nullptr, nullptr, nullptr, nullptr, &m234, &m232),
 		m234("Min", &Prm::DSTSMin, true, 0, nullptr, nullptr, nullptr, nullptr, &m235, &m233),
 		m235("Sec", &Prm::DSTSSec, true, 0, nullptr, nullptr, nullptr, nullptr, nullptr, &m234),
-	m24("End", nullptr, true, 0, nullptr, nullptr, updateDST, nullptr, nullptr, &m23, &m240),
+	m24("End", nullptr, true, 0, nullptr, nullptr, updateDST, nullptr, &m25, &m23, &m240),
 		m240("Mon", &Prm::DSTEMon, true, 0, nullptr, nullptr, nullptr, nullptr, &m241, nullptr),
 		m241("Week", &Prm::DSTEWeek, true, 0, nullptr, nullptr, nullptr, nullptr, &m242, &m240),
 		m242("Day", &Prm::DSTEDay, true, 0, nullptr, nullptr, nullptr, nullptr, &m243, &m241),
 		m243("Hour", &Prm::DSTEHour, true, 0, nullptr, nullptr, nullptr, nullptr, &m244, &m242),
 		m244("Min", &Prm::DSTEMin, true, 0, nullptr, nullptr, nullptr, nullptr, &m245, &m243),
 		m245("Sec", &Prm::DSTESec, true, 0, nullptr, nullptr, nullptr, nullptr, nullptr, &m244),
+	m25("RTC Trim", nullptr, true, 0, nullptr, getRtcTrim, setRtcTrim, nullptr, nullptr, &m24, &m250),
+		m250("Trim", &Prm::rtctrim, true, 0, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr),
 
 m3("LAN", nullptr, true, 0, nullptr, nullptr, netUpdate, nullptr, &m4, &m2, &m30),
 	m30("DHCP", &Prm::dhcpOnOff, true, 0, nullptr, nullptr, nullptr, nullptr, &m31, nullptr),
@@ -507,12 +540,16 @@ m3("LAN", nullptr, true, 0, nullptr, nullptr, netUpdate, nullptr, &m4, &m2, &m30
 
 m4("Bright", &Prm::brightness, true, 0, setBright, nullptr, nullptr, nullptr, &m5, &m3, nullptr),
 
-m5("BeepVol", nullptr, true, 0, nullptr, nullptr, nullptr, nullptr, nullptr, &m4, &m50),
+m5("BeepVol", nullptr, true, 0, nullptr, nullptr, nullptr, nullptr, &m6, &m4, &m50),
 	m50("Welcome/Shutdown", &Prm::bpWelcomeOnOff, true, 0, nullptr, nullptr, nullptr, nullptr, &m51, nullptr),
 	m51("Key", &Prm::bpKeyOnOff, true, 0, nullptr, nullptr, nullptr, nullptr, &m52, &m50),
 	m52("CcCv", &Prm::bpCcCvOnOff, true, 0, nullptr, nullptr, nullptr, nullptr, &m53, &m51),
 	m53("ChargerFinish", &Prm::bpChFinOnOff, true, 0, nullptr, nullptr, nullptr, nullptr, &m54, &m52),
-	m54("Error", &Prm::bpErrOnOff, true, 0, nullptr, nullptr, nullptr, nullptr, nullptr, &m53);
+	m54("Error", &Prm::bpErrOnOff, true, 0, nullptr, nullptr, nullptr, nullptr, nullptr, &m53),
+
+m6("Tracking", nullptr, true, 0, nullptr, nullptr, nullptr, nullptr, nullptr, &m5, &m60),
+		m60("Mode", &Prm::trackingMode, true, 0, nullptr, nullptr, nullptr, nullptr, &m61, nullptr),
+		m61("Port", &Prm::trackingPort, true, 0, nullptr, nullptr, nullptr, nullptr, nullptr, &m60);
 
 /*!****************************************************************************
  * @brief    Setting system task
@@ -520,7 +557,7 @@ m5("BeepVol", nullptr, true, 0, nullptr, nullptr, nullptr, nullptr, nullptr, &m4
 void settingTSK(void *pPrm){
 	Disp& disp = *(Disp*)pPrm;
 	run(disp, &m1);
-	saveparametersSystem();
+	Prm::save_syssettings.val = Prm::save_do;
 	selWindow(baseWindow);
 	vTaskSuspend(NULL);
 }

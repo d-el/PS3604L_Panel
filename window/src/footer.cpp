@@ -162,6 +162,12 @@ void printFooter(Disp& disp){
 			snprintf(str, sizeof(str), "RMT");
 			disp.putStr(85, 110, &font6x8, str);
 		}
+
+		if(Prm::trackingStatus.val){
+			disp.setColor(black, white);
+			snprintf(str, sizeof(str), "TRK");
+			disp.putStr(85, 110, &font6x8, str);
+		}
 	}
 }
 

@@ -1,8 +1,8 @@
 ﻿/*!****************************************************************************
  * @file		clock.h
  * @author		d_el
- * @version		V1.0
- * @date		17.09.2017
+ * @version		V1.1
+ * @date		20.09.2026
  * @copyright	The MIT License (MIT). Copyright (c) 2017 Storozhenko Roman
  * @brief		MCU peripheral initialization
  */

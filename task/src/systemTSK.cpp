@@ -24,6 +24,8 @@
 #include <hal/board.h>
 #include <hal/drivers.h>
 #include <hal/ledpwm.h>
+#include <hal/uniqueDeviceId.h>
+#include <hal/rtc.h>
 #include <driver/i2c.h>
 #include <ethernetif.h>
 #include <lwip/tcpip.h>
@@ -40,10 +42,10 @@
 #include <baseTSK.h>
 #include <httpServerTSK.h>
 #include <modbusServerTSK.h>
+#include <interconnect.h>
 #include "regulatorConnTSK.h"
 #include "systemTSK.h"
 #include "monitorTSK.h"
-#include "hal/uniqueDeviceId.h"
 
 /*!****************************************************************************
  * Memory
@@ -60,6 +62,9 @@ static Eep24AA eeprom;
 static void loadParameters(void);
 static void pvdCallback(void);
 static void LwIP_Init(void);
+static bool saveparametersSystem(void);
+static bool saveparametersUser(void);
+static void plogWelcome(void);
 
 extern "C" int _write(int fd, const void *buf, size_t count);
 
@@ -80,16 +85,19 @@ void systemTSK(void *pPrm){
 	// Init log system
 	plog_setWrite(_write);
 	plog_setTimestamp([]() -> uint32_t { return xTaskGetTickCount(); });
+	plogWelcome();
+	P_LOGI(logTag, "Started systemTSK");
 
-	P_LOGI(logTag, "\n\nStarted systemTSK");
-
-	fp.state.mainOscillatorError = gClockState == clockOk;
-	fp.state.rtcOscillatorError = gRtcOscillatorInit;
-
+	fp.state.mainOscillatorError = gClockState == clockErorHse;
 	i2c(1).init();
 	eeprom.setI2c(&i2c(1));
 	loadParameters();												// Load panel settings and user parameters
 	timezoneUpdate(Prm::timezone.val);
+	rtc_init_type rtcinitres = rtc_init();
+	fp.state.rtcOscillatorError = rtcinitres == trtc_error;
+	P_LOGI(logTag, "RTC %s", rtcinitres == trtc_init ? "init" : rtcinitres == trtc_alreadyinit ? "already init" : "error");
+	trtc_setcal_type rtctrimres = rtc_set_calibration(Prm::rtctrim.val);
+	P_LOGI(logTag, "RTC set trim %s", rtctrimres == trtc_setcal_ok ? "ok" : rtctrimres == trtc_setcal_already ? "already" : "eror");
 	pvd_setSupplyFaultCallBack(pvdCallback);						// Setup callback for Supply Fault
 	st7735_init(JD_T18003, ST7735_R270);
 	Disp disp = Disp(&st7735_driver);
@@ -115,13 +123,17 @@ void systemTSK(void *pPrm){
 	assert(osres == pdTRUE);
 	P_LOGI(logTag, "Started httpServerTSK");
 
-	vTaskDelay(pdMS_TO_TICKS(300));
+	osres = xTaskCreate(interconnectTSK, "interconnectTSK", TRK_TSK_SZ_STACK, NULL, TRK_TSK_PRIO, NULL);
+	assert(osres == pdTRUE);
+	P_LOGI(logTag, "Started interconnectTSK");
+
+	vTaskDelay(pdMS_TO_TICKS(400));
 
 	// Regulator initialization
 	uint32_t serialNumber;
 	if(reg_serialGet(&serialNumber) && Prm::serial_number.val != serialNumber){
 		Prm::serial_number.val = serialNumber;
-		saveparametersSystem();
+		Prm::save_syssettings.val = Prm::save_do;
 	}
 	bool regres = reg_wireResistanceSet(Prm::wirecompensateOnOff.val ? Prm::wireResistance.val : 0);
 	if(!regres){
@@ -149,6 +161,12 @@ void systemTSK(void *pPrm){
 	while(1){
 		regState_t state;
 		bool regulatorConnected = reg_getState(&state);
+
+		if(	fp.currentSelWindow != baseWindow &&
+			fp.currentSelWindow != settingWindow &&
+			(reg_getremote() || Prm::trackingStatus.val)){
+			selWindow(baseWindow);
+		}
 
 		if(selWindowPrev != fp.currentSelWindow){
 			if(windowTskHandle != NULL){
@@ -212,9 +230,20 @@ void systemTSK(void *pPrm){
 			NVIC_SystemReset();
 		}
 
+		if(Prm::save_syssettings.val == Prm::save_do){
+			if(saveparametersSystem()){
+				Prm::save_syssettings.val = Prm::save_ok;
+			}else{
+				Prm::save_syssettings.val = Prm::save_error;
+			}
+			P_LOGW(logTag, "saveparametersSystem %s", Prm::save_syssettings.val == Prm::save_ok ? "ok" : "error");
+		}
+
 		if((regulatorConnected && state.error.e_lowInputV1) || res == pdTRUE){
 			P_LOGD(logTag, "System saveparameters");
-			saveparametersUser();
+			if(!saveparametersUser()){
+				P_LOGW(logTag, "Error saveparametersUser");
+			}
 			BeepTime(Prm::bpWelcomeOnOff ? ui.beep.shutdown.time : 0, ui.beep.shutdown.freq);
 			LED_ON();
 			setLcdBrightness(0);
@@ -259,27 +288,35 @@ static void loadParameters(void){
 /*!****************************************************************************
  * @brief	Save parameters to memory
  */
-void saveparametersSystem(void){
+bool saveparametersSystem(void){
 	const uint16_t systemSettingsAddress = 0;
 	size_t size = Prm::getSerialSize(Prm::Save::savesys);
 	if(size){
 		uint8_t buffer[size];
-		Prm::serialize(Prm::Save::savesys, buffer);
-		eeprom.write(systemSettingsAddress, buffer, size);
+		if(Prm::serialize(Prm::Save::savesys, buffer)){
+			if(eeprom.write(systemSettingsAddress, buffer, size)){
+				return true;
+			}
+		}
 	}
+	return false;
 }
 
 /*!****************************************************************************
  * @brief	Save parameters to memory
  */
-void saveparametersUser(void){
+bool saveparametersUser(void){
 	const uint16_t userSettingsAddress = 512;
 	size_t size = Prm::getSerialSize(Prm::Save::saveuse);
 	if(size){
 		uint8_t buffer[size];
-		Prm::serialize(Prm::Save::saveuse, buffer);
-		eeprom.write(userSettingsAddress, buffer, size);
+		if(Prm::serialize(Prm::Save::saveuse, buffer)){
+			if(eeprom.write(userSettingsAddress, buffer, size)){
+				return true;
+			}
+		}
 	}
+	return false;
 }
 
 /*!****************************************************************************
@@ -313,9 +350,9 @@ void netif_status_callback(struct netif *nif) {
 		ip4addr_ntoa_r(&nif->ip_addr, cip, sizeof(cip));
 		ip4addr_ntoa_r(&nif->netmask, cnm, sizeof(cnm));
 		ip4addr_ntoa_r(&nif->gw, cgw, sizeof(cgw));
-		P_LOGI(logTag, "DHCP supplied address\n"
-				"\tIP: %s\n"
-				"\tNM: %s\n"
+		P_LOGI(logTag, "DHCP supplied address\r\n"
+				"\tIP: %s\r\n"
+				"\tNM: %s\r\n"
 				"\tGW: %s",
 				cip, cnm, cgw
 				);
@@ -449,6 +486,27 @@ void timezoneUpdate(int8_t timezone){
 }
 
 /*!****************************************************************************
+ * @brief
+ */
+void rtccal_cb(Prm::Val<int16_t>& prm, bool read, void *arg){
+	(void)arg;
+
+	if(!read){
+		if(!rtc_set_calibration(prm.val)){
+			prm.val = -9999;
+		}
+	}
+	else{
+		int16_t ppm = 0;
+		if(rtc_get_calibration(&ppm)){
+			prm.val = ppm;
+		}else{
+			prm.val = -9999;
+		}
+	}
+}
+
+/*!****************************************************************************
  * @brief Init operating system
  */
 void OSinit(void){
@@ -457,6 +515,20 @@ void OSinit(void){
 	Result &= xTaskCreate(systemTSK, "systemTSK", SYSTEM_TSK_SZ_STACK, NULL, SYSTEM_TSK_PRIO, NULL);
 	assert(Result == pdTRUE);
 	vTaskStartScheduler();
+}
+
+/*!****************************************************************************
+ * @brief log welcome
+ */
+static void plogWelcome(void){
+	plog_write(P_LOG_VERBOSE, "", "\r\n"
+	"  _____   _____ ____    __   ___  _  _   _\r\n"
+	" |  __ \\ / ____|___ \\  / /  / _ \\| || | | |\r\n"
+	" | |__) | (___   __) |/ /_ | | | | || |_| |\r\n"
+	" |  ___/ \\___ \\ |__ <| '_ \\| | | |__   _| |\r\n"
+	" | |     ____) |___) | (_) | |_| |  | | | |____\r\n"
+	" |_|    |_____/|____/ \\___/ \\___/   |_| |______|\r\n"
+	);
 }
 
 /******************************** END OF FILE ********************************/

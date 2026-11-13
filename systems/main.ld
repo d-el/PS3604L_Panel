@@ -4,7 +4,7 @@ MEMORY
 {
     FLASH (rx)      : ORIGIN = _main_flash_start, LENGTH = _main_flash_size
     RAM (xrw)       : ORIGIN = _ram_start, LENGTH = _ram_size
-    CCMRAM (rw)     : ORIGIN = 0x10000000, LENGTH = 64K
+    CCMRAM (rw)     : ORIGIN = _ccmram_start, LENGTH = _ccmram_size
 }
 
 INCLUDE infosection.ld

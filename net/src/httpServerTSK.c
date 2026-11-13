@@ -19,7 +19,11 @@
 #include "htmlPage.h"
 #include "httpServerTSK.h"
 
-#define LEN				1024
+#ifndef PAGE_DATA_ATTRIBUTE
+#define PAGE_DATA_ATTRIBUTE
+#endif
+
+#define PAGEDATALEN		1024
 #define LOG_LOCAL_LEVEL	P_LOG_WARN
 
 /*!****************************************************************************
@@ -28,13 +32,13 @@
 static char *logTag = "HTTP";
 
 httpServer_type httpServer;
-char pageData[LEN];
-const char http_200[]				= "HTTP/1.1 200 OK\r\n";
-const char http_404[]				= "HTTP/1.1 404 Not Found\r\n";
-const char http_server[]			= "Server:STM32 based\r\n";
-const char http_connectionClose[] 	= "Connection: close\r\n";
-const char http_headerEnd[]			= "\r\n";
-const char *http_contentType[urlDataTypeNumber] = {
+static char pageData[PAGEDATALEN] PAGE_DATA_ATTRIBUTE;
+static const char http_200[]				= "HTTP/1.1 200 OK\r\n";
+static const char http_404[]				= "HTTP/1.1 404 Not Found\r\n";
+static const char http_server[]			= "Server:STM32 based\r\n";
+static const char http_connectionClose[] 	= "Connection: close\r\n";
+static const char http_headerEnd[]			= "\r\n";
+static const char *http_contentType[urlDataTypeNumber] = {
 	[urlDataType_html]	= "Content-type: text/html\r\n",
 	[urlDataType_css]	= "Content-type: text/css\r\n",
 	[urlDataType_bin]	= "Content-type: text/plain\r\n",

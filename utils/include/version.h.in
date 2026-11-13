@@ -3,6 +3,12 @@
 * @author		d_el
 * @copyright	The MIT License (MIT). Copyright (c) 2017 Storozhenko Roman
 */
+#ifndef version_H
+#define version_H
+
+#ifdef __cplusplus
+ extern "C" {
+#endif /* __cplusplus */
 
 inline const char* getVersion(){
 	return "@PROJECT_VERSION@";
@@ -23,5 +29,11 @@ inline unsigned getVersionPatch(){
 inline unsigned getVersionTweak(){
 	return @PROJECT_VERSION_TWEAK@ +0;
 }
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
+
+#endif //version_H
 
 /******************************** END OF FILE ********************************/

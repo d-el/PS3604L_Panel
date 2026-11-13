@@ -158,10 +158,10 @@ bool reg_setVoltagePoint(int32_t uV, uint8_t number);
 bool reg_setMicroCurrentPoint(int32_t uA, uint8_t number);
 bool reg_setCurrentPoint(int32_t uA, uint8_t number);
 
-bool reg_modbusRequest(uint8_t* req, uint16_t* req_length);
+bool reg_modbusTunnelRequest(uint8_t* req, uint16_t* req_length);
 bool reg_tcpModbusRequest(void** readdata, uint16_t* buflen);
 bool reg_tcpModbusClosedConnection(void);
-void reg_setremote(bool rem);
+void reg_modbusTunnelEnable(bool enable);
 bool reg_getremote(void);
 
 #ifdef __cplusplus

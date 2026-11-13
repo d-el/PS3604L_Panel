@@ -18,6 +18,7 @@
  * Function declaration
  */
 void getFwVer(Prm::Val<uint16_t>& prm, bool read, void *arg);
+void rtccal_cb(Prm::Val<int16_t>& prm, bool read, void *arg);
 
 #endif //prmSystemCallback_H
 /******************************** END OF FILE ********************************/

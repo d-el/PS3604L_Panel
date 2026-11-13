@@ -17,13 +17,21 @@
 #include <ctype.h>
 #include "plog.h"
 
+#ifndef PLOG_BUF_ATTRIBUTE
+#define PLOG_BUF_ATTRIBUTE
+#endif
+
+#ifndef PLOG_BUF_SIZE
+#define PLOG_BUF_SIZE 1024
+#endif
+
 /*!****************************************************************************
  * MEMORY
  */
 static plog_vsnprintf_type log_vsnprintf;
 static plog_write_type log_write;
 static plog_timestamp_type log_timestamp;
-static char log_buf[1024];
+static char log_buf[PLOG_BUF_SIZE] PLOG_BUF_ATTRIBUTE;
 static int log_fd;
 
 /*!****************************************************************************

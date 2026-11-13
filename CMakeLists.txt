@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.6)
 
 project(PS3604LF
-	VERSION 2.5.26
+	VERSION 2.5.29
 	LANGUAGES CXX C
 	)
 
@@ -10,7 +10,7 @@ set(CMAKE_C_STANDARD 11)
 
 find_program(CRC32_EXECUTABLE NAMES crc32)
 if(NOT CRC32_EXECUTABLE)
-    message(FATAL_ERROR "The 'crc32' command was not found on this system. Cannot proceed.")
+	message(FATAL_ERROR "The 'crc32' command was not found on this system. Cannot proceed.")
 endif()
 
 add_compile_options(

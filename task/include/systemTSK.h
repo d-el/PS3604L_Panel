@@ -67,8 +67,6 @@ void netSettingUpdate(void);
 void selWindow(selWindow_type window);
 void timezoneUpdate(int8_t timezone);
 void OSinit(void);
-void saveparametersSystem(void);
-void saveparametersUser(void);
 
 #endif //systemTSK_H
 /******************************** END OF FILE ********************************/

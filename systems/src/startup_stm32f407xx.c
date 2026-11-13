@@ -14,6 +14,7 @@
 
 extern void __libc_init_array(void);	///initialization c library array
 extern void SystemInit(void);			///System initialization function
+extern void cm4_enableccm(void);
 extern int main(void);					///Entry point for the application
 void Reset_Handler(void);
 
@@ -288,14 +289,13 @@ intVector_type intVector[] __attribute__ ((section (".isr_vector"))) = {
 void Reset_Handler(void){
 	volatile uint32_t* VTOR = (uint32_t*)0xE000ED08;
 	*VTOR = (uint32_t)&intVector[0];
+	cm4_enableccm();
 	__initializeData(&_sdata, &_edata, &_sidata);	//.data
 	__initializeData(&_sccmdata, &_eccmdata, &_siccmdata);	//.ccmdata
 	__initializeBss(&_sbss, &_ebss);	//.bss
 	__initializeBss(&_sccmbss, &_eccmbss);	//.ccmbss
-
-	__libc_init_array();
-
 	SystemInit();
+	__libc_init_array();
 	main();
 }
 

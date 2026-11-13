@@ -30,13 +30,6 @@ static char *logTag = "port";
 /*!****************************************************************************
  * @brief
  */
-void _modbus_serial_init(void){
-	uart_init(uart3, 57600);
-}
-
-/*!****************************************************************************
- * @brief
- */
 ssize_t modbus_serial_send(const uint8_t *req, int req_length){
 	P_LOGD(logTag, "TX (%"PRIu16")", req_length);
 	if(LOG_LOCAL_LEVEL >= P_LOG_DEBUG){
@@ -55,7 +48,7 @@ ssize_t modbus_serial_recv(uint8_t *rsp, int rsp_length, int response_timeout){
 	}
 	BaseType_t res = xSemaphoreTake(uartRxSem, pdMS_TO_TICKS(response_timeout / 1000/*us to ms*/));
 	if(res == pdTRUE){
-		size_t received = UART1_RxBffSz - uartGetRemainRx(LIBMODBUSUART);
+		size_t received = rsp_length - uartGetRemainRx(LIBMODBUSUART);
 		P_LOGD(logTag, "RX (%"PRIu16")", received);
 		if(received == 0){
 			return -1; // I/O error

@@ -27,8 +27,8 @@ extern "C" {
 
 //UART1
 #define		UART1_USE					(1)
-#define		UART1_TxBffSz				(256)
-#define		UART1_RxBffSz				(256)
+#define		UART1_TxBffSz				(1)
+#define		UART1_RxBffSz				(1)
 #define		UART1_RxDmaInterruptPrior	(15)
 #define		UART1_TXIRQPrior			(15)
 #define		UART1_PINAFTX				(7)
@@ -38,8 +38,8 @@ extern "C" {
 
 //UART3
 #define		UART3_USE					(1)
-#define		UART3_TxBffSz				(64)
-#define		UART3_RxBffSz				(64)
+#define		UART3_TxBffSz				(1)
+#define		UART3_RxBffSz				(1)
 #define		UART3_RxDmaInterruptPrior	(15)
 #define		UART3_TXIRQPrior			(15)
 #define		UART3_PINAFTX				(7)
@@ -49,8 +49,8 @@ extern "C" {
 
 //UART4
 #define		UART4_USE					(1)
-#define		UART4_TxBffSz				(64)
-#define		UART4_RxBffSz				(64)
+#define		UART4_TxBffSz				(1)
+#define		UART4_RxBffSz				(1)
 #define		UART4_RxDmaInterruptPrior	(15)
 #define		UART4_TXIRQPrior			(15)
 #define		UART4_PINAFTX				(8)

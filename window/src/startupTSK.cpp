@@ -50,7 +50,7 @@ void startupTSK(void *pPrm){
 		disp.putStr(0, 70, &arial, str);
 
 		if(fp.state.sysSettingLoadDefault == 0){
-			sprintf(str, "%" PRIu32, Prm::startcnt.val);
+			sprintf(str, "Boot %" PRIu32, Prm::startcnt.val);
 		}else{
 			sprintf(str, "-");
 		}
@@ -86,7 +86,7 @@ void startupTSK(void *pPrm){
 				disp.putStrCenter(40, &arial, "Load default user");
 				disp.putStrCenter(56, &arial, "setting");
 			}
-			saveparametersSystem();
+			Prm::save_syssettings.val = Prm::save_do;
 			disp.putStr(00, 112, &arial, "Press any key");
 			disp.flush();
 			while(keyProc() == 0){

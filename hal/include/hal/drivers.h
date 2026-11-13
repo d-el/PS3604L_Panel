@@ -19,7 +19,6 @@ extern "C" {
 #include "clock.h"
 
 extern clockState_type gClockState;
-extern bool gRtcOscillatorInit;
 
 /*!****************************************************************************
  * Function declaration

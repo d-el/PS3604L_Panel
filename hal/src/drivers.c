@@ -25,7 +25,6 @@
 #include "uniqueDeviceId.h"
 
 clockState_type gClockState;
-bool gRtcOscillatorInit;
 
 /*!****************************************************************************
  * MCU peripheral initialization
@@ -40,7 +39,6 @@ void hardInit(void){
 	enco_init();
 	beep_init();
 	ledPwm_init();
-	gRtcOscillatorInit = rtc_init();
 	rng_init();
 	pvd_init();
 }

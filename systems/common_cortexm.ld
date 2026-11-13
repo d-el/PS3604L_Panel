@@ -96,10 +96,10 @@ SECTIONS
     *(.ccmdata*)
     . = ALIGN(4);
     _eccmdata = .;
-  } >CCMRAM AT> FLASH
+  } >CCMRAM AT> FLASH =0xFF
 
   . = ALIGN(4); /* Uninitialized data section */
-  .bss :
+  .bss (NOLOAD):
   {
     . = ALIGN(4);
     _sbss = .;         /* define a global symbol at bss start */
@@ -111,7 +111,7 @@ SECTIONS
   } >RAM
 
   /* Uninitialized data section on CCM RAM */
-  .ccmrambss : 
+  .ccmrambss (NOLOAD): 
   {
     . = ALIGN(4);
     _sccmbss = .;

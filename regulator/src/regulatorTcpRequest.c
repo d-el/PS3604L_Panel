@@ -39,14 +39,14 @@ typedef struct __attribute__((packed)){
 tcpModbusPacket_t tcpModbusPacket;
 
 bool reg_tcpModbusRequest(void** readdata, uint16_t* buflen){
-	reg_setremote(true);
+	reg_modbusTunnelEnable(true);
 	if(LOG_LOCAL_LEVEL >= P_LOG_DEBUG){
 		plog_hexdumpcolumn(*readdata, *buflen, 32);
 	}
 	memcpy(&tcpModbusPacket, *readdata, *buflen <= sizeof(tcpModbusPacket_t) ? *buflen : 0);
 
 	uint16_t len = __builtin_bswap16/*ntoh*/(tcpModbusPacket.MBAPheader.Length);
-	if(reg_modbusRequest((uint8_t*)&tcpModbusPacket.MBAPheader.UnitIdentifier, &len)){
+	if(reg_modbusTunnelRequest((uint8_t*)&tcpModbusPacket.MBAPheader.UnitIdentifier, &len)){
 		size_t lentowrite = 6 + len;
 		tcpModbusPacket.MBAPheader.Length = __builtin_bswap16(len);
 		P_LOGD(logTag, "send response to client (%"PRIu16")", lentowrite);
@@ -61,7 +61,7 @@ bool reg_tcpModbusRequest(void** readdata, uint16_t* buflen){
 }
 
 bool reg_tcpModbusClosedConnection(void){
-	reg_setremote(false);
+	reg_modbusTunnelEnable(false);
 	return true;
 }
 

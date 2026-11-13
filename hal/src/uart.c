@@ -68,7 +68,7 @@ void uart_init(uart_type *uartx, uint32_t baudRate){
 		uartx->dmaIfcrRx		= &DMA2->LIFCR;
 		uartx->dmaIfcrMaskTx	= DMA_HIFCR_CTCIF7/* | DMA_HIFCR_CTEIF7*/;
 		uartx->dmaIfcrMaskRx	= DMA_LIFCR_CTCIF2/* | DMA_LIFCR_CTEIF2*/;
-		uartx->frequency        = APB2_FREQ;
+		uartx->frequency		= APB2_FREQ;
 
 		#if(UART1_RX_IDLE_LINE_MODE > 0)
 		uartx->rxIdleLineMode = 1;
@@ -124,7 +124,7 @@ void uart_init(uart_type *uartx, uint32_t baudRate){
 		uartx->dmaIfcrRx		= &DMA1->LIFCR;
 		uartx->dmaIfcrMaskTx	= DMA_LIFCR_CTCIF3;
 		uartx->dmaIfcrMaskRx	= DMA_LIFCR_CTCIF1;
-		uartx->frequency        = APB1_FREQ;
+		uartx->frequency		= APB1_FREQ;
 
 		#if(UART3_RX_IDLE_LINE_MODE > 0)
 		uartx->rxIdleLineMode = 1;

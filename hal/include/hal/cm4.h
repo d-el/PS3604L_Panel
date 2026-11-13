@@ -23,6 +23,7 @@ extern "C" {
  * Function declaration
  */
 void cm4_executeprogram(uint32_t* exe);
+void cm4_enableccm(void);
 
 #ifdef __cplusplus
 }

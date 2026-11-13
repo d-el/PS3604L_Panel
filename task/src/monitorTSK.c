@@ -23,6 +23,10 @@
 #define LOG_LOCAL_LEVEL P_LOG_VERBOSE
 static char *logTag = "MONITOR TSK";
 
+#if configAPPLICATION_ALLOCATED_HEAP
+uint8_t ucHeap[ configTOTAL_HEAP_SIZE ] __attribute__((section(".ccmbss")));
+#endif
+
 /*
  * Since at least FreeRTOS V7.5.3 uxTopUsedPriority is no longer
  * present in the kernel, so it has to be supplied by other means for

@@ -1,8 +1,8 @@
 ﻿/*!****************************************************************************
  * @file		rtc.c
  * @author		d_el
- * @version		V1.1
- * @date		13.02.2018
+ * @version		V1.2
+ * @date		20.09.2026
  * @copyright	The MIT License (MIT). Copyright (c) 2017 Storozhenko Roman
  * @brief		Driver RTC module
  */
@@ -10,7 +10,7 @@
 /*!****************************************************************************
  * Include
  */
-#include <stm32f4xx.h>
+#include "stm32f4xx.h"
 #include "stdint.h"
 #include "rtc.h"
 
@@ -97,50 +97,52 @@ static time_t tmToUnixTime(struct tm *tm){
  * @param
  * @retval
  */
-bool rtc_init(void){
+rtc_init_type rtc_init(void){
 	volatile uint32_t timeout;
 
-	if((RCC->BDCR & RCC_BDCR_RTCEN) == 0){					//RTC clock is enable
-		RCC->APB1ENR	|= RCC_APB1ENR_PWREN;				//Включить тактирование PWR и Backup
-		PWR->CR			|= PWR_CR_DBP;						//Разрешить доступ к Backup области
-		RCC->BDCR		|= RCC_BDCR_BDRST;					//Сбросить Backup область
+	if((RCC->BDCR & RCC_BDCR_RTCEN) == 0){					// RTC clock is enable
+		RCC->APB1ENR	|= RCC_APB1ENR_PWREN;				// Enable clock PWR и Backup
+		PWR->CR			|= PWR_CR_DBP;						// Enable Backup
+		RCC->BDCR		|= RCC_BDCR_BDRST;					// Reset Backup
 		RCC->BDCR		&= ~RCC_BDCR_BDRST;
 
-		RCC->BDCR		&= ~RCC_BDCR_RTCEN;					//RTC clock enable
-		RCC->BDCR		|= RCC_BDCR_RTCEN;					//RTC clock enable
+		RCC->BDCR		&= ~RCC_BDCR_RTCEN;					// RTC clock enable
+		RCC->BDCR		|= RCC_BDCR_RTCEN;					// RTC clock enable
 
-		RCC->BDCR		|= RCC_BDCR_RTCSEL_0;				//LSE oscillator clock used as RTC clock
-		RCC->BDCR		|= RCC_BDCR_LSEON;					//LSE oscillator enable
+		RCC->BDCR		|= RCC_BDCR_RTCSEL_0;				// LSE oscillator clock used as RTC clock
+		RCC->BDCR		|= RCC_BDCR_LSEON;					// LSE oscillator enable
 		timeout = RTC_LSE_TIMEOUT;
 		while(((RCC->BDCR & RCC_BDCR_LSERDY) == 0) && (timeout != 0)){
-			timeout--;													//Wait for LSE ready
+			timeout--;										// Wait for LSE ready
 		}
 		if(timeout == 0){
 			RCC->BDCR &= ~RCC_BDCR_RTCEN;
-			return false;
+			return trtc_error;
 		}
 
 		while((RTC->ISR & RTC_ISR_RSF) == 0)
 			;			//Wait for RTC APB registers synchronization
 
-		RTC->WPR = 0xCA;									//Unlock write protection
-		RTC->WPR = 0x53;									//Unlock write protection
-		RTC->ISR = 0xffffff;								//Clear all flag
-		RTC->ISR |= RTC_ISR_INIT;							//Enter initialization mode
+		RTC->WPR = 0xCA;									// Unlock write protection
+		RTC->WPR = 0x53;									// Unlock write protection
+		RTC->ISR = 0xffffff;								// Clear all flag
+		RTC->ISR |= RTC_ISR_INIT;							// Enter initialization mode
 
 		while((RTC->ISR & RTC_ISR_INITF) == 0)
-			;		  //Wait for calendar registers update is allowed
+			;			//Wait for calendar registers update is allowed
 
-		RTC->TR		= 0x000000;								//Setting time to 00.00.00
-		RTC->DR		= 0x260101;								//Set date
-		RTC->CR		&= ~RTC_CR_FMT;							//Set FMT 24H format
+		RTC->TR		= 0x000000;								// Setting time to 00.00.00
+		RTC->DR		= 0x250101;								// Set date
+		RTC->CR		&= ~RTC_CR_FMT;							// Set FMT 24H format
 
-		RTC->ISR	&= ~RTC_ISR_INIT;						//Exit initialization mode
+		RTC->ISR	&= ~RTC_ISR_INIT;						// Exit initialization mode
 
-		RTC->WPR	= 0xFF;									//Enable the write protection for RTC registers
-		PWR->CR		&= ~PWR_CR_DBP;							//Disable Backup Domain write protection
+		RTC->WPR	= 0xFF;									// Enable the write protection for RTC registers
+		PWR->CR		&= ~PWR_CR_DBP;							// Disable Backup Domain write protection
+
+		return trtc_init;
 	}
-	return true;
+	return trtc_alreadyinit;
 }
 
 /*!****************************************************************************
@@ -194,22 +196,22 @@ bool rtc_setTime(const struct tm *t){
 	rtcdr |= binToBcd(t->tm_mon + 1) << RTC_DR_MU_Pos;
 	rtcdr |= binToBcd(t->tm_year - 100) << RTC_DR_YU_Pos;
 
-	PWR->CR |= PWR_CR_DBP;							//Unlock к Backup
+	PWR->CR |= PWR_CR_DBP;							// Unlock к Backup
 	while((RTC->ISR & RTC_ISR_RSF) == 0)
-		;			//Wait for RTC APB registers synchronization
-	RTC->WPR = 0xCA;								//Unlock write protection
-	RTC->WPR = 0x53;								//Unlock write protection
+		;			// Wait for RTC APB registers synchronization
+	RTC->WPR = 0xCA;								// Unlock write protection
+	RTC->WPR = 0x53;								// Unlock write protection
 	RTC->ISR = 0xffffff;
-	RTC->ISR |= RTC_ISR_INIT;						//Enter initialization mode
+	RTC->ISR |= RTC_ISR_INIT;						// Enter initialization mode
 	while((RTC->ISR & RTC_ISR_INITF) == 0)
-		;			//Wait for calendar registers update is allowed
+		;			// Wait for calendar registers update is allowed
 
-	RTC->TR = rtctr;								//Setting time
-	RTC->DR = rtcdr;								//Set date
+	RTC->TR = rtctr;								// Setting time
+	RTC->DR = rtcdr;								// Set date
 
-	RTC->ISR &= ~RTC_ISR_INIT;						//Exit initialization mode
-	RTC->WPR = 0xFF;								//Enable the write protection for RTC registers
-	PWR->CR &= ~PWR_CR_DBP;							//Lock Backup
+	RTC->ISR &= ~RTC_ISR_INIT;						// Exit initialization mode
+	RTC->WPR = 0xFF;								// Enable the write protection for RTC registers
+	PWR->CR &= ~PWR_CR_DBP;							// Lock Backup
 
 	return true;
 }
@@ -223,6 +225,116 @@ bool rtc_setTimeUnix(time_t timeUnix){
 	struct tm tm;
 	gmtime_r(&timeUnix, &tm);
 	return rtc_setTime(&tm);
+}
+
+/*!****************************************************************************
+ * @brief	Set Smooth Calibration.
+ * @param	ppm: calibration in ppm, format X_X
+ */
+trtc_setcal_type rtc_set_calibration(int16_t ppm){
+	if((RCC->BDCR & RCC_BDCR_RTCEN) == 0 || (RCC->BDCR & RCC_BDCR_LSERDY) == 0){
+		return trtc_setcal_error;
+	}
+
+	// Clamp parameter
+	if(ppm > 4882){
+		ppm = 4882;
+	}
+	if(ppm < -4873){
+		ppm = -4873;
+	}
+
+	// Convert PPM to number of clock cycles to adjust over 32 seconds
+	// 1 PPM over 32 seconds ≈ 1.048576 cycles (2^20 / 1,000,000)
+	int32_t add = ppm > 0 ? 100000 / 2 : -100000 / 2;
+	int32_t pulses = (ppm * 10486 + add) / 100000; // X_X Multiply by 1.0486
+	uint32_t calp = pulses > 0 ? 1 : 0;
+	uint32_t calm = calp ? 512 - pulses : -pulses;
+
+	uint32_t calr = (calp << RTC_CALR_CALP_Pos) | (calm << RTC_CALR_CALM_Pos); // PERIOD_32SEC
+	if(RTC->CALR == calr){
+		return trtc_setcal_already;
+	}
+
+	// Set value to register
+	PWR->CR |= PWR_CR_DBP;							// Unlock к Backup
+	while((RTC->ISR & RTC_ISR_RSF) == 0)
+		;			// Wait for RTC APB registers synchronization
+	RTC->WPR = 0xCA;								// Unlock write protection
+	RTC->WPR = 0x53;								// Unlock write protection
+	RTC->ISR = 0xffffff;
+
+	RTC->CALR = calr;
+
+	RTC->WPR = 0xFF;								// Enable the write protection for RTC registers
+	PWR->CR &= ~PWR_CR_DBP;							// Lock Backup
+
+	return trtc_setcal_ok;
+}
+
+/*!****************************************************************************
+ * @brief	Get Smooth Calibration.
+ * @param	ppm: calibration in ppm, format X_X
+ */
+bool rtc_get_calibration(int16_t* ppm){
+	if((RCC->BDCR & RCC_BDCR_RTCEN) == 0 || (RCC->BDCR & RCC_BDCR_LSERDY) == 0){
+		return false;
+	}
+	uint32_t calr = RTC->CALR;
+	int32_t calp = (calr & RTC_CALR_CALP_Msk) >> RTC_CALR_CALP_Pos;
+	int32_t calm = (calr & RTC_CALR_CALM_Msk) >> RTC_CALR_CALM_Pos;
+	int32_t pulses = calp * 512 - calm;
+	*ppm = (pulses * 100000 + 10486 / 2) / 10486;
+	return true;
+}
+
+/*!****************************************************************************
+ * @brief
+ * @param
+ * @retval
+ */
+bool rtc_backupWrite(const uint32_t* src, uint8_t dstoffset, size_t len){
+	if(len > 20){
+		return false;
+	}
+
+	if((RCC->BDCR & RCC_BDCR_RTCEN) == 0){
+		return false;
+	}
+
+	PWR->CR |= PWR_CR_DBP;							// Unlock к Backup
+	while((RTC->ISR & RTC_ISR_RSF) == 0)
+		;			// Wait for RTC APB registers synchronization
+	RTC->WPR = 0xCA;								// Unlock write protection
+	RTC->WPR = 0x53;								// Unlock write protection
+	RTC->ISR = 0xffffff;
+
+	const uint32_t* pR = (const uint32_t*)src;
+	uint32_t* pW = (uint32_t*)&RTC->BKP0R + dstoffset;
+	uint32_t* pWend = pW + len;
+	while(pW < pWend){
+		*pW++ = *pR++;
+	}
+
+	RTC->WPR = 0xFF;								// Enable the write protection for RTC registers
+	PWR->CR &= ~PWR_CR_DBP;							// Lock Backup
+
+	return true;
+}
+
+/*!****************************************************************************
+ * @brief
+ * @param
+ * @retval
+ */
+bool rtc_backupRead(uint8_t srcoffset, uint8_t* dst, size_t len){
+	const uint8_t* pR = (const uint8_t*)&RTC->BKP0R + srcoffset;
+	uint8_t* pW = (uint8_t*)dst;
+	uint8_t* pWend = pW + len;
+	while(pW < pWend){
+		*pW++ = *pR++;
+	}
+	return true;
 }
 
 /******************************** END OF FILE ********************************/

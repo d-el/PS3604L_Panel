@@ -77,7 +77,7 @@ void baseTSK(void *pPrm){
 		bool regenable = false;
 		reg_enableGet(&regenable);
 		regTarget_t target = {};
-		if(reg_getremote()){
+		if(reg_getremote() || Prm::trackingStatus.val){
 			reg_getTarget(&target);
 		}
 		regCrange_t crange;
@@ -94,8 +94,13 @@ void baseTSK(void *pPrm){
 		 * Key process
 		 */
 		if(keyProc() != 0){
-			if(reg_getremote()){
+			if(reg_getremote() || Prm::trackingStatus.val){
 				BeepTime(Prm::bpErrOnOff ? ui.beep.error.time : 0, ui.beep.error.freq);
+				if(keyState(kFunc)){
+					if(Prm::trackingStatus.val){
+						Prm::trackingMode.val = Prm::mask_trackingMode::disable;
+					}
+				}
 			}else{
 				BeepTime(Prm::bpKeyOnOff ? ui.beep.key.time : 0, ui.beep.key.freq);
 				if(func == false){
@@ -151,7 +156,7 @@ void baseTSK(void *pPrm){
 
 		auto encoval = enco_update();
 		if(encoval != 0){
-			if(reg_getremote()){
+			if(reg_getremote() || Prm::trackingStatus.val){
 				BeepTime(Prm::bpErrOnOff ? ui.beep.error.time : 0, ui.beep.error.freq);
 			}else{
 				params[Prm::basepreset.val].p[varParam]->step(encoval);
@@ -161,20 +166,22 @@ void baseTSK(void *pPrm){
 		/***************************************
 		 * Task for regulator
 		 */
-		reg_voltageSet(params[Prm::basepreset.val].voltage->val * 1000);
-		uint32_t currentval = params[Prm::basepreset.val].current->val * 1000;
-		switch(params[Prm::basepreset.val].mode->val){
-			case Prm::mask_basemode::Imax:
-				reg_modeSet(reg_overcurrentShutdown);
-				reg_currentSet(currentval);
-				break;
+		if(!(reg_getremote() || Prm::trackingStatus.val)){
+			reg_voltageSet(params[Prm::basepreset.val].voltage->val * 1000);
+			uint32_t currentval = params[Prm::basepreset.val].current->val * 1000;
+			switch(params[Prm::basepreset.val].mode->val){
+				case Prm::mask_basemode::Imax:
+					reg_modeSet(reg_overcurrentShutdown);
+					reg_currentSet(currentval);
+					break;
 
-			case Prm::mask_basemode::Limiting:
-				reg_modeSet(reg_limitation);
-				reg_currentSet(currentval);
-				break;
+				case Prm::mask_basemode::Limiting:
+					reg_modeSet(reg_limitation);
+					reg_currentSet(currentval);
+					break;
+			}
+			reg_timeSet(0);
 		}
-		reg_timeSet(0);
 
 		/**************************************
 		* Output data to display
@@ -191,7 +198,7 @@ void baseTSK(void *pPrm){
 
 		// Print voltage
 		printValue(str, sizeof(str), regmeas.voltage);
-		if(!reg_getremote() && varParam == VAR_VOLT){
+		if(!(reg_getremote() || Prm::trackingStatus.val) && varParam == VAR_VOLT){
 			disp.setColor(black, ui.color.cursor);
 		}else{
 			disp.setColor(black, ui.color.voltage);
@@ -199,13 +206,13 @@ void baseTSK(void *pPrm){
 		disp.putStr(10, 0, &dSegBold, str, 6);
 		disp.putChar(146, 14, &arial, 'V');
 		// Print voltage setting
-		int32_t setv = reg_getremote() ? (target.voltage_set + 500) / 1000 : params[Prm::basepreset.val].voltage->val;
+		int32_t setv = (reg_getremote() || Prm::trackingStatus.val) ? (target.voltage_set + 500) / 1000 : params[Prm::basepreset.val].voltage->val;
 		snprintf(str, sizeof(str), "%2" PRIi32 ".%03" PRIi32 " V", setv / 1000, setv % 1000);
-		disp.putStr(12, 33, &arial, str);
+		disp.putStr(12, 34, &arial, str);
 
 		//Print current
 		int32_t measI = regmeas.current;
-		if(!reg_getremote() && varParam == VAR_CURR){
+		if(!(reg_getremote() || Prm::trackingStatus.val) && varParam == VAR_CURR){
 			disp.setColor(black, ui.color.cursor);
 		}else{
 			disp.setColor(black, ui.color.current);
@@ -225,7 +232,7 @@ void baseTSK(void *pPrm){
 		disp.putChar(146, 69, &arial, 'A');
 		disp.putStr(10, 53, &dSegBold, str, 6);
 		// Print limiting value
-		int32_t limi = reg_getremote() ? (target.current_set + 500) / 1000 : params[Prm::basepreset.val].current->val;
+		int32_t limi = (reg_getremote() || Prm::trackingStatus.val) ? (target.current_set + 500) / 1000 : params[Prm::basepreset.val].current->val;
 		snprintf(str, sizeof(str), "%1" PRIi32 ".%03" PRIi32 " A", limi / 1000, limi % 1000);
 		disp.putStr(12, 87, &arial, str);
 
@@ -247,7 +254,7 @@ void baseTSK(void *pPrm){
 		}
 
 		disp.setColor(black, red);
-		if((!reg_getremote() && crange == reg_crange_auto)){
+		if((!(reg_getremote() || Prm::trackingStatus.val) && crange == reg_crange_auto)){
 			if(regmeas.status.s_cRangeLoOverflow){
 				snprintf(str, sizeof(str), "%s", "CRH");
 			}else{
