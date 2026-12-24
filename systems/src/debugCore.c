@@ -12,7 +12,6 @@
  */
 #include <inttypes.h>
 #include <stdint.h>
-#include "write.h"
 #include "plog.h"
 #include "stm32f4xx.h"
 
@@ -58,8 +57,6 @@ void hardFaultHandlerC(unsigned int * stackedContextPtr){
 	stacked_lr = stackedContextPtr[5];
 	stacked_pc = stackedContextPtr[6];
 	stacked_psr = stackedContextPtr[7];
-
-	plog_setWriteFd(write_semihost);
 
 	P_LOGE(logTag, "[GAME OVER]");
 	P_LOGE(logTag, "R0 = 0x%08"PRIX32, stacked_r0);

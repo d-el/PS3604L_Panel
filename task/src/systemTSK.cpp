@@ -35,7 +35,6 @@
 #include <dev/24AAxx.h>
 #include <display.h>
 #include <ui.h>
-#include <write.h>
 #include <startupTSK.h>
 #include <settingTSK.h>
 #include <chargeTSK.h>
@@ -46,10 +45,13 @@
 #include "regulatorConnTSK.h"
 #include "systemTSK.h"
 #include "monitorTSK.h"
+#include <version.h>
 
 /*!****************************************************************************
  * Memory
  */
+__attribute__((section(".image_header_string"), used))
+const char __header_string[32] = "PS3604LP" " " VERSION_STR;
 frontPanel_type fp;						///< Data structure front panel
 static TaskHandle_t windowTskHandle;	///< Program task handler
 static struct netif xnetif; 			///< Network interface structure
@@ -67,6 +69,7 @@ static bool saveparametersUser(void);
 static void plogWelcome(void);
 
 extern "C" int _write(int fd, const void *buf, size_t count);
+extern "C" void writeInit(void);
 
 /**
  * SYS_DEBUG_LEVEL: Enable debugging for system task
@@ -83,6 +86,7 @@ void systemTSK(void *pPrm){
 	selWindow_type 	selWindowPrev = noneWindow;
 
 	// Init log system
+	writeInit();
 	plog_setWrite(_write);
 	plog_setTimestamp([]() -> uint32_t { return xTaskGetTickCount(); });
 	plogWelcome();
@@ -240,11 +244,13 @@ void systemTSK(void *pPrm){
 		}
 
 		if((regulatorConnected && state.error.e_lowInputV1) || res == pdTRUE){
-			P_LOGD(logTag, "System saveparameters");
 			if(!saveparametersUser()){
 				P_LOGW(logTag, "Error saveparametersUser");
+			}else{
+				P_LOGI(logTag, "User parameters saved");
 			}
 			BeepTime(Prm::bpWelcomeOnOff ? ui.beep.shutdown.time : 0, ui.beep.shutdown.freq);
+			vTaskDelay(pdMS_TO_TICKS(200));
 			LED_ON();
 			setLcdBrightness(0);
 			if(windowTskHandle != NULL){

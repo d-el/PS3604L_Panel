@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.6)
 
 project(PS3604LF
-	VERSION 2.5.29
+	VERSION 2.6.2
 	LANGUAGES CXX C
 	)
 
@@ -96,6 +96,11 @@ add_executable(${PROJECT_NAME}b.elf boot.cpp)
 target_link_options(${PROJECT_NAME}b.elf
 	PRIVATE
 	-Wl,--defsym=CALC_CRC=0x00000000
+	-Wl,--defsym=IMAGE_SIZE=00000000
+	-Wl,--defsym=V_MAJOR=${PROJECT_VERSION_MAJOR}
+	-Wl,--defsym=V_MINOR=${PROJECT_VERSION_MINOR}
+	-Wl,--defsym=V_PATCH=${PROJECT_VERSION_PATCH}
+	-L ${CMAKE_CURRENT_SOURCE_DIR}/systems
 	-L ${CMAKE_CURRENT_SOURCE_DIR}/systems
 	-T boot.ld
 	)
@@ -115,10 +120,6 @@ add_custom_command(TARGET ${PROJECT_NAME}.elf POST_BUILD
 		${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${PROJECT_NAME}.elf.dir/link.txt
 		`crc32 ${PROJECT_NAME}.temp.bin` `stat --printf="%s" ${PROJECT_NAME}.temp.bin`
 
-	BYPRODUCTS${PROJECT_NAME}b.hex  ${NAME}b.hex
-	COMMAND ${CMAKE_OBJCOPY} -Oihex $<TARGET_FILE:${PROJECT_NAME}b.elf> ${PROJECT_NAME}b.hex --gap-fill=0xFF
-	COMMAND ${CMAKE_COMMAND} -E copy ${PROJECT_NAME}b.hex ${NAME}b.hex
-
 	BYPRODUCTS ${PROJECT_NAME}.hex ${NAME}.hex
 	COMMAND ${CMAKE_OBJCOPY} -Oihex $<TARGET_FILE:${PROJECT_NAME}.elf> ${PROJECT_NAME}.hex --gap-fill=0xFF
 	COMMAND ${CMAKE_COMMAND} -E copy ${PROJECT_NAME}.hex ${NAME}.hex 
@@ -127,5 +128,24 @@ add_custom_command(TARGET ${PROJECT_NAME}.elf POST_BUILD
 	COMMAND ${CMAKE_OBJCOPY} -Obinary $<TARGET_FILE:${PROJECT_NAME}.elf> ${PROJECT_NAME}.bin --gap-fill=0xFF
 	COMMAND ${CMAKE_COMMAND} -E copy ${PROJECT_NAME}.bin ${NAME}.bin
 
-	COMMENT "Generate hex and bin"
+	COMMENT "Generate hex and bin main applicaion"
+	)
+
+add_custom_command(TARGET ${PROJECT_NAME}b.elf POST_BUILD
+	# Link boot executable with CRC
+	BYPRODUCTS ${PROJECT_NAME}b.temp.bin
+	COMMAND ${CMAKE_OBJCOPY} -Obinary $<TARGET_FILE:${PROJECT_NAME}b.elf> ${PROJECT_NAME}b.temp.bin --gap-fill=0xFF # Generate temp binary for calc CRC
+	COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/scripts/link.sh
+		${CMAKE_CURRENT_BINARY_DIR}/CMakeFiles/${PROJECT_NAME}b.elf.dir/link.txt
+		`crc32 ${PROJECT_NAME}b.temp.bin` `stat --printf="%s" ${PROJECT_NAME}b.temp.bin`
+	
+	BYPRODUCTS${PROJECT_NAME}b.hex  ${NAME}b.hex
+	COMMAND ${CMAKE_OBJCOPY} -Oihex $<TARGET_FILE:${PROJECT_NAME}b.elf> ${PROJECT_NAME}b.hex --gap-fill=0xFF
+	COMMAND ${CMAKE_COMMAND} -E copy ${PROJECT_NAME}b.hex ${NAME}b.hex
+	
+	BYPRODUCTS ${PROJECT_NAME}.bin ${NAME}b.bin
+	COMMAND ${CMAKE_OBJCOPY} -Obinary $<TARGET_FILE:${PROJECT_NAME}b.elf> ${PROJECT_NAME}b.bin --gap-fill=0xFF
+	COMMAND ${CMAKE_COMMAND} -E copy ${PROJECT_NAME}b.bin ${NAME}b.bin
+	
+	COMMENT "Generate hex and bin bootloader"
 	)

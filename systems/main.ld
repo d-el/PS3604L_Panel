@@ -7,5 +7,6 @@ MEMORY
     CCMRAM (rw)     : ORIGIN = _ccmram_start, LENGTH = _ccmram_size
 }
 
+REGION_ALIAS("CODEMEM", FLASH);
 INCLUDE infosection.ld
 INCLUDE common_cortexm.ld

@@ -6,18 +6,30 @@ ENTRY(Reset_Handler)
 
 SECTIONS
 {
+  /* Minimal startup vector table */
+  _siisrv = LOADADDR(.isr_vector);
   .isr_vector (READONLY):
   {
-    . = ALIGN(4);
-    _isr_vector_start = .;        /* create a global symbol at vector start */
+    _sisrv = .;        /* create a global symbol at vector start */
     KEEP(*(.isr_vector)) /* Startup code */
-    . = ALIGN(4);
-  } >FLASH =0xFF
+    _eisrv = .;
+  } >CODEMEM AT>FLASH =0xFF
 
+  /* Startup code */
+  .startup(READONLY):
+  {
+    *(.text.Reset_Handler)
+    *(.text.cm4_enableccm)
+    *(.text.__initializeData)
+    *(.text.__initializeBss)
+  } >FLASH =0xFF
+  
   /* The program code and other data goes into FLASH */
+  _sitext = LOADADDR(.text);
   .text (READONLY):
   {
-    . = ALIGN(4);
+    _isr_vector_start = .;        /* create a global symbol at vector start */
+    _stext = .;
     *(.text)           /* .text sections (code) */
     *(.text*)          /* .text* sections (code) */
     *(.glue_7)         /* glue arm to thumb code */
@@ -27,7 +39,7 @@ SECTIONS
     KEEP (*(.fini))
     . = ALIGN(8);
     _etext = .;        /* define a global symbols at end of code */
-  } >FLASH =0xFF
+  } >CODEMEM AT>FLASH =0xFF
 
   /* Constant data goes into FLASH */
   .rodata (READONLY):

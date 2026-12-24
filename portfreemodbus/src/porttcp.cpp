@@ -167,8 +167,8 @@ BOOL xMBTCPPortInit(USHORT usTCPPort){
 	// Check and erase firmware storage
 	const uint32_t* pFlash = (uint32_t*)getStorageStartAddress();
 	const uint32_t* pFlashEnd = pFlash + getStorageSize() / sizeof(uint32_t);
-	for(; pFlash < pFlashEnd; pFlash += FLASH_PAGE_SIZE / sizeof(uint32_t)){
-		for(size_t i = 0; i < FLASH_PAGE_SIZE / sizeof(uint32_t); i++){
+	for(; pFlash < pFlashEnd; pFlash += flash_getPageSize((void*)pFlash) / sizeof(uint32_t)){
+		for(size_t i = 0; i < flash_getPageSize((void*)pFlash) / sizeof(uint32_t); i++){
 			if(pFlash[i] != 0xFFFFFFFF){
 				P_LOGI(logTag, "Erase sector, address %p", pFlash);
 				flash_unlock();

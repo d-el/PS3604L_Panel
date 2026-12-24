@@ -1,7 +1,7 @@
 ﻿/******************************************************************************
  * @file		boot.cpp                                                      *
  * @author		Storozhenko Roman - D_EL                                      *
- * @version		V1.0                                                          *
+ * @version		V1.1                                                          *
  * @date		13.02.2025                                                    *
  * @brief		Bootloader                                                    *
  * @copyright	The MIT License (MIT). Copyright (c) 2025 Storozhenko Roman   *
@@ -11,13 +11,18 @@
 * Include
 */
 #include <string.h>
+#include <stdio.h>
 #include <hal/clock.h>
 #include <hal/flash.h>
 #include <hal/crc32.h>
 #include <hal/cm4.h>
 #include <imageheader.h>
+#include <version.h>
 
 static bool checkProgram(const uint8_t* addr);
+
+__attribute__((section(".image_header_string"), used))
+const char __header_string[32] = "PS3604LPboot" " " VERSION_STR;
 
 /*!****************************************************************************
 * @brief    main function
@@ -30,17 +35,18 @@ int main(void){
 	const uint8_t* fwstorage_flash_start = getStorageStartAddress();
 	size_t fwstorage_flash_size = getStorageSize();
 
-	const imageHeader_t* imageHeader = (imageHeader_t*)main_flash_start;
+	const imageHeader_t* imageMainHeader = (imageHeader_t*)main_flash_start;
 	const imageHeader_t* storageImageHeader = (imageHeader_t*)fwstorage_flash_start;
 
 	bool upgrade = false;
 
 	if(checkProgram(fwstorage_flash_start)){
-		if(checkProgram(main_flash_start)){
-			if(imageHeader->versionMajor != storageImageHeader->versionMajor ||
-				imageHeader->versionMinor != storageImageHeader->versionMinor ||
-				imageHeader->versionPach != storageImageHeader->versionPach ||
-				imageHeader->valueCRC != storageImageHeader->valueCRC){
+		const imageHeader_t* h = (storageImageHeader->lma == getBootImageHeader()->lma) ? imageMainHeader : getBootImageHeader();
+		if(checkProgram((uint8_t*)h)){
+			if(h->versionMajor != storageImageHeader->versionMajor ||
+				h->versionMinor != storageImageHeader->versionMinor ||
+				h->versionPach != storageImageHeader->versionPach ||
+				h->valueCRC != storageImageHeader->valueCRC){
 				upgrade = true;
 			}
 		}else{
@@ -51,24 +57,24 @@ int main(void){
 	if(upgrade){
 		flash_unlock();
 
-		for(const uint8_t*  p = main_flash_start; p < fwstorage_flash_start; p += FLASH_PAGE_SIZE){
-			flash_erasePage((void*)p);
-		}
+		// Erase flash
+		uint8_t* eraseEnd = (uint8_t*)storageImageHeader->lma + (storageImageHeader->lma == getBootImageHeader()->lma ? getBootSize() : getImageSize());
+		flash_erase((uint8_t*)storageImageHeader->lma, eraseEnd);
 
-		flash_write((void*)main_flash_start, (void*)fwstorage_flash_start, storageImageHeader->size);
+		// Write Flash
+		flash_write(storageImageHeader->lma, (void*)fwstorage_flash_start, storageImageHeader->size);
 
+		// Check
 		if(checkProgram(main_flash_start)){ // Verify main firmware
-			for(const uint8_t*  p = fwstorage_flash_start; p < fwstorage_flash_start + fwstorage_flash_size; p += FLASH_PAGE_SIZE){
-				flash_erasePage((void*)p);	// Erase page
-			}
+			// Erase storage
+			flash_erase((uint8_t*)fwstorage_flash_start, (uint8_t*)fwstorage_flash_start + fwstorage_flash_size);
 		}
 
 		flash_lock();
 	}
 
 	if(checkProgram(main_flash_start)){
-		uint32_t* exe = (uint32_t*)(&(main_flash_start)[imageHeader->exeOffset]);
-		cm4_executeprogram(exe);
+		cm4_executeprogram((uint32_t*)main_flash_start);
 	}
 	while(1);
 	return 0;
@@ -85,11 +91,12 @@ static bool checkProgram(const uint8_t* addr){
 	if(imageHeader->size == 0){
 		return false;
 	}
-	const size_t skipbytes = 4/*CRC*/ + 4/*Size*/;
-	uint8_t buffer[skipbytes];
-	memset(buffer, 0, skipbytes);
-	uint32_t crc = crc32_posix(buffer, sizeof(buffer), true);
-	crc = crc32_posix(addr + skipbytes, imageHeader->size - skipbytes, false);
+
+	imageHeader_t header = *imageHeader;
+	header.valueCRC = 0;
+	header.size = 0;
+	uint32_t crc = crc32_posix(&header, sizeof(header), true);
+	crc = crc32_posix(addr + sizeof(header), imageHeader->size - sizeof(header), false);
 	return imageHeader->valueCRC == crc;
 }
 

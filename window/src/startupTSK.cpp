@@ -12,6 +12,7 @@
  */
 #include <inttypes.h>
 #include <stdio.h>
+#include <algorithm>
 #include <FreeRTOS.h>
 #include <task.h>
 #include <display.h>
@@ -23,6 +24,7 @@
 #include <systemTSK.h>
 #include <prmSystem.h>
 #include <regulatorConnTSK.h>
+#include <imageheader.h>
 #include "ui.h"
 
 /*!****************************************************************************
@@ -39,31 +41,36 @@ void startupTSK(void *pPrm){
 		LED_ON();
 		disp.setColor(black, white);
 		disp.fillScreen(black);
-		disp.printImageMonochrome((disp.getWith() - ImageLogo.w) / 2, 0, &ImageLogo);  //Logo
 
 		char str[64];
 		regVersion_t regVersion;
 		reg_versionGet(&regVersion);
-		sprintf(str, "P%s : R%" PRIu16 ".%" PRIu16 ".%" PRIu16,
-				getVersion(),
+		sprintf(str, "B%" PRIu32 ".%" PRIu32 ".%" PRIu32 " P%s",
+				getBootImageHeader()->versionMajor, getBootImageHeader()->versionMinor, getBootImageHeader()->versionPach,
+				getVersion());
+		disp.putStr(0, 74, &font8x12, str);
+
+		sprintf(str, "B%" PRIu16 ".%" PRIu16 ".%" PRIu16 " R%" PRIu16 ".%" PRIu16 ".%" PRIu16,
+				regVersion.boot_major, regVersion.boot_minor, regVersion.boot_patch,
 				regVersion.major, regVersion.minor, regVersion.patch);
-		disp.putStr(0, 70, &arial, str);
+		disp.putStr(0, 88, &font8x12, str);
 
 		if(fp.state.sysSettingLoadDefault == 0){
 			sprintf(str, "Boot %" PRIu32, Prm::startcnt.val);
 		}else{
 			sprintf(str, "-");
 		}
-		disp.putStr(0, 90, &arial, str);
+		disp.putStr(0, 102, &font8x12, str);
 		sprintf(str, "SN%" PRIu32, Prm::serial_number.val);
-		disp.putStrRight(90, &arial, str);
-		disp.putStr(0, 110, &arial, "2012 - 2026");
+		disp.putStrRight(102, &font8x12, str);
+		disp.putStr(0, 116, &font8x12, "2012 - 2026");
+
+		disp.printImageMonochrome((disp.getWith() - ImageLogo.w) / 2, 0, &ImageLogo);  //Logo
 		disp.flush();
 
-
-		for(uint16_t i = 0; i < Prm::brightness.val * 10; i++){
-			disp.setBrightness(i);
-			vTaskDelay(pdMS_TO_TICKS(2));
+		for(uint8_t i = 1; i < 100; i++){
+			disp.setBrightness(std::min(i, Prm::brightness.val)*10);
+			vTaskDelay(pdMS_TO_TICKS(10));
 		}
 		vTaskDelay(pdMS_TO_TICKS(150));
 

@@ -214,14 +214,14 @@ void Disp::printImageMonochrome(uint8_t x, uint8_t y, const image_type *image){
 	uint8_t width, height;
 	uint8_t c_width = image->w;
 	uint8_t c_height = image->h;
-	uint8_t *pdata = (uint8_t*) image->data;
+	const uint8_t *pdata = image->data;
 
 	uint8_t mask;
 	uint8_t bytesPerLine = ((c_width - 1) / 8 + 1);
 	uint8_t count;
 
 	for(height = 0; height < c_height; height++){
-
+		pdata = &image->data[height * bytesPerLine];
 		for(width = 0; width < bytesPerLine; width++){
 			count = c_width - (width * 8);
 			if(count > 8){

@@ -3,7 +3,8 @@ _boot_flash_size = 32K;
 
 _main_flash_start = 0x08020000;
 _main_flash_size = 384K;
-_main_exe_offset = 1024;
+
+_exe_offset = 1024;    /* Minimal Vtable offset */
 
 _fwstorage_flash_start = 0x08080000;
 _fwstorage_flash_size = 384K;

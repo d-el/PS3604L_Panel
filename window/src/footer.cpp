@@ -111,7 +111,7 @@ void printFooter(Disp& disp){
 				snprintf(str, sizeof(str), "%03" PRIi32 ".%01" PRIi32 "  m\xB1", regmeas.resistance / 10, regmeas.resistance % 10);
 			}else if(regmeas.resistance < 999'9999){
 				auto resistance = (regmeas.resistance + 5) / 10;
-				snprintf(str, sizeof(str), "%02" PRIi32 ".%03" PRIi32 "  \xB1", resistance / 1000, resistance % 1000);
+				snprintf(str, sizeof(str), "%02" PRIi32 ".%03" PRIi32 " \xB1", resistance / 1000, resistance % 1000);
 			}else{
 				auto resistance = (regmeas.resistance + 5000) / 10000;
 				snprintf(str, sizeof(str), "%02" PRIi32 ".%03" PRIi32 " k\xB1", resistance / 1000, resistance % 1000);
@@ -122,9 +122,9 @@ void printFooter(Disp& disp){
 		}
 
 		//Print regulator temperature
-		bool minus = false;
-		int16_t abst = abs(regmeas.temp_heatsink);
-		snprintf(str, sizeof(str), "%2" PRIi16 ".%" PRIu16 "\xB0\x43", regmeas.temp_heatsink / 10, abst % 10);
+		int16_t t = regmeas.temp_heatsink;
+		int16_t abst = abs(t);
+		snprintf(str, sizeof(str), "%2" PRIi16 ".%" PRIu16 "\xB0\x43", t / 10, abst % 10);
 		disp.putStr(60, 120, &font6x8, str);
 
 		//Print time

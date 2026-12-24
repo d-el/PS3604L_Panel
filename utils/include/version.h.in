@@ -10,6 +10,8 @@
  extern "C" {
 #endif /* __cplusplus */
 
+#define VERSION_STR "@PROJECT_VERSION@"
+
 inline const char* getVersion(){
 	return "@PROJECT_VERSION@";
 }

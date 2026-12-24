@@ -1,8 +1,8 @@
 ﻿/*!****************************************************************************
 * @file			startup_stm32f407xx.c
 * @author		d_el - Storozhenko Roman
-* @version		V1.0
-* @date			07.07.2017
+* @version		V1.1
+* @date			07.07.2026
 * @copyright	The MIT License (MIT). Copyright (c) 2017 Storozhenko Roman
 * @brief		Startup STM32F407xx
 */
@@ -13,10 +13,19 @@
 #include "stdint.h"
 
 extern void __libc_init_array(void);	///initialization c library array
+extern void __libc_fini_array(void);	///Cleanup routines
 extern void SystemInit(void);			///System initialization function
-extern void cm4_enableccm(void);
+extern void cm4_enableccm(void);		///Enable CC memory
 extern int main(void);					///Entry point for the application
 void Reset_Handler(void);
+
+extern uint32_t _siisrv;
+extern uint32_t _sisrv;
+extern uint32_t _eisrv;
+
+extern uint32_t _sitext;
+extern uint32_t _stext;
+extern uint32_t _etext;
 
 extern uint32_t _estack;				///Highest address of the user mode stack
 extern uint32_t _sdata;					///RAM data start
@@ -53,7 +62,7 @@ void __initializeBss(uint32_t *bssStart, uint32_t *bssEnd){
  * @brief  Initialization .data section
  */
 void __initializeData(uint32_t *dataStart, uint32_t *dataEnd, uint32_t *src){
-	uint32_t *pData = dataStart;
+	volatile uint32_t *pData = dataStart;
 
 	///Verify align by 4
 	if(((uint32_t) dataStart % 4) || ((uint32_t) dataEnd % 4)||((uint32_t) src % 4)){
@@ -177,6 +186,16 @@ void HASH_RNG_IRQHandler			(void) __attribute__((weak, alias ("Default_Handler")
 void FPU_IRQHandler					(void) __attribute__((weak, alias ("Default_Handler")));		/* FPU						  */
 
 /*!****************************************************************************
+* Minimal Interrupt vector table
+*/
+intVector_type minimalIntVector[] __attribute__ ((section (".minimal_isr_vector"))) = {
+	///Stack
+	(intVector_type)&_estack,
+	///Cortex-M4 Processor Exceptions
+	Reset_Handler,
+};
+
+/*!****************************************************************************
 * Interrupt vector table
 */
 intVector_type intVector[] __attribute__ ((section (".isr_vector"))) = {
@@ -290,13 +309,21 @@ void Reset_Handler(void){
 	volatile uint32_t* VTOR = (uint32_t*)0xE000ED08;
 	*VTOR = (uint32_t)&intVector[0];
 	cm4_enableccm();
+	if(&_sisrv != &_siisrv){	// Load ISR Vector table
+		__initializeData(&_sisrv, &_eisrv, &_siisrv);
+	}
+	if(&_stext != &_sitext){	// Load code
+		__initializeData(&_stext, &_etext, &_sitext);
+	}
 	__initializeData(&_sdata, &_edata, &_sidata);	//.data
 	__initializeData(&_sccmdata, &_eccmdata, &_siccmdata);	//.ccmdata
-	__initializeBss(&_sbss, &_ebss);	//.bss
+	__initializeBss(&_sbss, &_ebss);		//.bss
 	__initializeBss(&_sccmbss, &_eccmbss);	//.ccmbss
 	SystemInit();
 	__libc_init_array();
 	main();
+	__libc_fini_array();
+	while(1);
 }
 
 /******************************** END OF FILE ********************************/

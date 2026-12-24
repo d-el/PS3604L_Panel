@@ -28,6 +28,9 @@ extern "C" {
  * Typedef
  */
 typedef struct __attribute__ ((packed)){
+	uint16_t boot_major;
+	uint16_t boot_minor;
+	uint16_t boot_patch;
 	uint16_t major;
 	uint16_t minor;
 	uint16_t patch;

@@ -48,4 +48,4 @@ add_custom_target(parameters.json
 
 add_dependencies(prmsystem prmsystemobj)
 
-target_link_libraries(prmsystem utils)
+target_link_libraries(prmsystem utils systems)

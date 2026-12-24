@@ -64,7 +64,7 @@ static bool reg_waitCommand(command_t* cmd){
 		P_LOGD(logTag, "error create semaphore");
 		return false;
 	}
-	const TickType_t expire = 150;
+	const TickType_t expire = 250;
 	cmd->expireTime = xTaskGetTickCount() + pdMS_TO_TICKS(expire);
 	P_LOGD(logTag, "expire time %lu", cmd->expireTime);
 	xQueueSend(commandQueue, cmd, 0);
@@ -79,18 +79,21 @@ bool reg_versionGet(regVersion_t *v){
 }
 
 bool reg_serialGet(uint32_t* sn){
-	command_t command = { .readAddr = 0x0004, .dst = sn, .readNum = 2 };
+	command_t command = { .readAddr = 0x0007, .dst = sn, .readNum = 2 };
 	return reg_waitCommand(&command);
+	return false;
 }
 
 bool reg_calibrationTimeGet(time_t* time){
-	command_t command = { .readAddr = 0x0300, .dst = time, .readNum = 2 };
+	command_t command = { .readAddr = 0x000D, .dst = time, .readNum = 2 };
 	return reg_waitCommand(&command);
+	return false;
 }
 
 bool reg_dacMaxValueGet(int32_t *val){
-	command_t command = { .readAddr = 0x0302, .dst = val, .readNum = 2 };
+	command_t command = { .readAddr = 0x000F, .dst = val, .readNum = 2 };
 	return reg_waitCommand(&command);
+	return false;
 }
 
 bool reg_getTarget(regTarget_t *target){
@@ -348,7 +351,7 @@ void regulatorConnTSK(void *pPrm){
 
 	uint8_t errorCount = 0;
 	const uint8_t errorThreshold = 5;
-	readRegs(ctx, 0x0000, &regVersion, 3, 16);
+	readRegs(ctx, 0x0000, &regVersion, 6, 16);
 
 	while(1){
 		xSemaphoreTake(regulatorMutex, portMAX_DELAY);

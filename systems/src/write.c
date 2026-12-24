@@ -50,7 +50,6 @@ void txHandler(uart_type *uartx){
 /*!****************************************************************************
  * @brief
  */
-__attribute__((constructor))
 void writeInit(void){
 	uart_init(debugUart, 921600);
 	uart_setCallback(debugUart, txHandler, NULL);

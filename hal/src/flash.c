@@ -1,7 +1,7 @@
 ﻿/*!****************************************************************************
  * @file		flash.c
  * @author		Storozhenko Roman - D_EL
- * @version		V1.1
+ * @version		V1.2
  * @date		17.08.2023
  * @copyright	The MIT License (MIT). Copyright (c) 2023 Storozhenko Roman
  */
@@ -62,6 +62,20 @@ void flash_eraseAllPages(void){
 }
 
 /*!****************************************************************************
+* @brief    Get page size
+*/
+intptr_t flash_getPageSize(void *address){
+	intptr_t i = (uint32_t)address;
+	if(i >= 0x08000000 && i <= 0x0800FFFF){
+		return 1024 * 16;
+	}else if(i >= 0x08010000 && i <= 0x0801FFFF){
+		return 1024 * 64;
+	}else{
+		return 1024 * 128;
+	}
+}
+
+/*!****************************************************************************
 * @brief    	Erase sector
 * @param[in]    sectorNumber
 */
@@ -84,6 +98,19 @@ bool flash_erasePage(void *address){
 	FLASH->CR &= ~(FLASH_CR_SER | FLASH_CR_SNB);
 	return true;
 }
+
+/*!****************************************************************************
+* @brief    	Erase sector, exclude stop address
+* @param[in]    start start address
+* @param[in]    stop stop address
+*/
+bool flash_erase(void *start, const void *stop){
+	for(uint8_t* p = start; p < (uint8_t*)stop; p += flash_getPageSize((void*)p)){
+		flash_erasePage((void*)p);
+	}
+	return true;
+}
+
 
 /*!****************************************************************************
 * @brief    Write data

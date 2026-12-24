@@ -10,6 +10,10 @@
 #ifndef htimer_H
 #define htimer_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /*!****************************************************************************
  * Include
  */
@@ -20,6 +24,10 @@
  */
 void htimer_init(void);
 void htimer_delay(uint16_t us);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif //htimer_H
 /******************************** END OF FILE ********************************/
