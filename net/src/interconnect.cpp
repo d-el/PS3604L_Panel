@@ -115,8 +115,8 @@ void interconnectTSK(void* pPrm){
 				trk->enabled = regenable;
 				trk->crange = regCrange;
 				udp_sendto(intr_pcb, p, IP_ADDR_BROADCAST, Prm::trackingPort.val);
-				pbuf_free(p);
 			}
+			pbuf_free(p);
 			delay = INTR_SEND_PERIOD;
 		}
 

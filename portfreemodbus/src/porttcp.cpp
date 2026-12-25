@@ -19,7 +19,7 @@ static const char *logTag = "ModBusTCP";
 uint32_t numberRequest;
 struct netconn *conn;
 struct netconn *newconn;
-uint8_t workbuffer[256];
+uint8_t workbuffer[260]; // Maximum size of Modbus TCP ADU
 
 /*!****************************************************************************
  * @brief
@@ -251,14 +251,16 @@ BOOL xMBTCPPortGetRequest(UCHAR **ppucMBTCPFrame, USHORT *usTCPLength){
 		struct netbuf *inbuf;
 		err_t res = netconn_recv(newconn, &inbuf);
 		if(res == ERR_OK){
-			uint8_t *readdata = NULL;
-			u16_t buflen;
-			netbuf_data(inbuf, (void**)&readdata, &buflen);
-			memcpy(workbuffer, readdata, buflen);
+			// Long request consists of several pbufs, netbuf_copy() collects them and limits the size
+			uint8_t *readdata = workbuffer;
+			u16_t buflen = netbuf_copy(inbuf, workbuffer, sizeof(workbuffer));
 			/* Delete the buffer (netconn_recv gives us ownership,
 			 so we have to make sure to deallocate the buffer) */
 			netbuf_delete(inbuf);
-			readdata = workbuffer;
+			if(buflen < 8/*MBAP header and function code*/){
+				P_LOGW(logTag, "Short request (%u)", buflen);
+				return FALSE;
+			}
 			if(readdata[6 /*UnitIdentifier*/] == 2){
 				P_LOGD(logTag, "Panel");
 				*ppucMBTCPFrame = readdata;
