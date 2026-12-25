@@ -84,19 +84,16 @@ bool reg_versionGet(regVersion_t *v){
 bool reg_serialGet(uint32_t* sn){
 	command_t command = { .readAddr = 0x0007, .dst = sn, .readNum = 2 };
 	return reg_waitCommand(&command);
-	return false;
 }
 
 bool reg_calibrationTimeGet(time_t* time){
 	command_t command = { .readAddr = 0x000D, .dst = time, .readNum = 2 };
 	return reg_waitCommand(&command);
-	return false;
 }
 
 bool reg_dacMaxValueGet(int32_t *val){
 	command_t command = { .readAddr = 0x000F, .dst = val, .readNum = 2 };
 	return reg_waitCommand(&command);
-	return false;
 }
 
 bool reg_getTarget(regTarget_t *target){
@@ -328,20 +325,16 @@ static bool readRegs(modbus_t *ctx, uint16_t addr, void *dst, uint16_t len, uint
 }
 
 static bool rawModbusMessage(modbus_t *ctx, uint8_t *req, uint16_t *req_length){
-	uint8_t try = 3;
-	while(try--){
-		req[0] = defaultslave;
-		ssize_t msg_length = ctx->backend->send_msg_pre(req, *req_length);
-		ssize_t rc = ctx->backend->send(ctx, req, msg_length);
-		rc = modbus_receive_confirmation(ctx, req);
-		if(rc < 3){
-			P_LOGW(logTag, "rawModbusMessage error read");
-			return false;
-		}
-		*req_length = rc - 2;
-		return true;
+	req[0] = defaultslave;
+	ssize_t msg_length = ctx->backend->send_msg_pre(req, *req_length);
+	ssize_t rc = ctx->backend->send(ctx, req, msg_length);
+	rc = modbus_receive_confirmation(ctx, req);
+	if(rc < 3){
+		P_LOGW(logTag, "rawModbusMessage error read");
+		return false;
 	}
-	return false;
+	*req_length = rc - 2;
+	return true;
 }
 
 static bool isExpired(const command_t *cmd){

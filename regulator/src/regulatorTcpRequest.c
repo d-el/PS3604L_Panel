@@ -85,7 +85,6 @@ bool reg_tcpModbusRequest(void** readdata, uint16_t* buflen){
 		if(LOG_LOCAL_LEVEL >= P_LOG_DEBUG){
 			plog_hexdumpcolumn(&tcpModbusPacket, lentowrite, 32);
 		}
-		len = __builtin_bswap16(len); // hton
 		*readdata = (void*)&tcpModbusPacket;
 		*buflen = lentowrite;
 	}else{

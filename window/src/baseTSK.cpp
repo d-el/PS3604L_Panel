@@ -70,6 +70,7 @@ void baseTSK(void *pPrm){
 	ksSet(30, 3, kUp | kDown);
 	enco_settic(1);
 	bool func = false;
+	regCrange_t crange = reg_crange_hi; // Keeps the last value if the regulator does not answer
 
 	while(1){
 		regState_t regmeas = {};
@@ -80,7 +81,6 @@ void baseTSK(void *pPrm){
 		if(reg_getremote() || Prm::trackingStatus.val){
 			reg_getTarget(&target);
 		}
-		regCrange_t crange;
 		reg_crangeGet(&crange);
 
 		auto nextPreset = [&params](){
