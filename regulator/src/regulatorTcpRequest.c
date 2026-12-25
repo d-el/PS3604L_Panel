@@ -39,6 +39,14 @@ typedef struct __attribute__((packed)){
 
 tcpModbusPacket_t tcpModbusPacket;
 
+typedef struct __attribute__((packed)){
+	MBAPheader_t MBAPheader;
+	uint8_t function;
+	uint8_t code;
+}tcpModbusException_t;
+
+#define MODBUS_GATEWAY_NO_RESPONSE	0x0B // Gateway target device failed to respond
+
 /*!****************************************************************************
  * @brief	Check that the whole request is received and it fits the buffer together with CRC
  */
@@ -80,6 +88,16 @@ bool reg_tcpModbusRequest(void** readdata, uint16_t* buflen){
 		len = __builtin_bswap16(len); // hton
 		*readdata = (void*)&tcpModbusPacket;
 		*buflen = lentowrite;
+	}else{
+		// Not in tcpModbusPacket, a late answer of the regulator can be written there
+		static tcpModbusException_t exception;
+		const uint8_t *request = *readdata;
+		memcpy(&exception.MBAPheader, request, sizeof(MBAPheader_t));
+		exception.MBAPheader.Length = __builtin_bswap16(3/*UnitIdentifier, function, code*/);
+		exception.function = request[sizeof(MBAPheader_t)] | 0x80;
+		exception.code = MODBUS_GATEWAY_NO_RESPONSE;
+		*readdata = (void*)&exception;
+		*buflen = sizeof(exception);
 	}
 	return true;
 }

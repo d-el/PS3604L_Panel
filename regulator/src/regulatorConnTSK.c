@@ -170,7 +170,7 @@ bool reg_wireResistanceSet(uint32_t r){
 
 bool reg_setCalibrationTime(void){
 	time_t t = time(NULL);
-	command_t command = { .writeAddr = 0x0300, .src = &t, .writeNum = 2 };
+	command_t command = { .writeAddr = 0x000D, .src = &t, .writeNum = 2 };
 	return reg_waitCommand(&command);
 }
 
@@ -262,11 +262,23 @@ bool reg_setCurrentPoint(int32_t uA, uint8_t number){
 }
 
 bool reg_modbusTunnelRequest(uint8_t *req, uint16_t *req_length){
-	mobusRequstData = req;
+	xSemaphoreTake(regulatorMutex, portMAX_DELAY);
 	mobusRequstLen = req_length;
-	BaseType_t osres = xSemaphoreTake(tcpSem, 1000);
+	mobusRequstData = req;
+	xSemaphoreGive(regulatorMutex);
+
+	BaseType_t osres = xSemaphoreTake(tcpSem, pdMS_TO_TICKS(1000));
 	if(osres != pdTRUE){
-		return false;
+		// Cancel the request if it is not started yet
+		xSemaphoreTake(regulatorMutex, portMAX_DELAY);
+		bool canceled = mobusRequstData != NULL;
+		mobusRequstData = NULL;
+		xSemaphoreGive(regulatorMutex);
+		if(canceled){
+			return false;
+		}
+		// The exchange is going now and uses the buffer, wait for its end
+		xSemaphoreTake(tcpSem, portMAX_DELAY);
 	}
 	return mobusRequstResult;
 }
@@ -456,9 +468,14 @@ void regulatorConnTSK(void *pPrm){
 
 		connected = errorCount < errorThreshold ? true : false;
 
-		if(mobusRequstData){
-			mobusRequstResult = rawModbusMessage(ctx, mobusRequstData, mobusRequstLen);
-			mobusRequstData = NULL;
+		// Take the tunnel request, after that it can not be canceled
+		xSemaphoreTake(regulatorMutex, portMAX_DELAY);
+		uint8_t *requstData = mobusRequstData;
+		uint16_t *requstLen = mobusRequstLen;
+		mobusRequstData = NULL;
+		xSemaphoreGive(regulatorMutex);
+		if(requstData){
+			mobusRequstResult = rawModbusMessage(ctx, requstData, requstLen);
 			xSemaphoreGive(tcpSem);
 		}
 		vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(10));
