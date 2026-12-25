@@ -148,7 +148,7 @@ bool reg_timeSet(uint32_t ms){
 }
 
 bool reg_enableSet(bool state){
-	if(state != enabled){
+	if(!state || !enabled){ // Always send switching off, the last read state can be outdated
 		uint16_t enable = state ? 1 : 0;
 		command_t command = { .writeAddr = 0x010B, .src = &enable, .writeNum = 1 };
 		if(!reg_waitCommand(&command)){
