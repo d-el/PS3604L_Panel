@@ -1,0 +1,3 @@
+[submodule "lib/prmsystem"]
+	path = lib/prmsystem
+	url = git@github.com:d-el/prmsystem.git

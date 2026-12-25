@@ -58,16 +58,22 @@ add_subdirectory(lib/freemodbus)
 add_subdirectory(lib/freertos)
 add_subdirectory(lib/IQmathLib-cm4)
 add_subdirectory(lib/lwip)
+add_subdirectory(lib/prmsystem)
 add_subdirectory(libmodbus)
 add_subdirectory(libmodbusport)
 add_subdirectory(net)
 add_subdirectory(portfreemodbus)
-add_subdirectory(prmsystem)
 add_subdirectory(regulator)
 add_subdirectory(systems)
 add_subdirectory(task)
 add_subdirectory(utils)
 add_subdirectory(window)
+
+prmsystem_add_library(prmsystem
+	PARAMETERS config/parametres.txt
+	SOURCES task/src/prmSystemCallback.cpp
+	)
+target_link_libraries(prmsystem utils)
 
 set(SOURCE_FILES
 	main.cpp
