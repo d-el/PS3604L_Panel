@@ -23,6 +23,7 @@
 #include <modbus-private.h> // For TCP bridge
 #include <plog.h>
 #include "regulatorConnTSK.h"
+#include "regulatorPrivate.h"
 
 /*!****************************************************************************
  * MEMORY

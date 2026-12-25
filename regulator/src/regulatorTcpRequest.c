@@ -16,6 +16,7 @@
 #include "string.h"
 #include "assert.h"
 #include "regulatorConnTSK.h"
+#include "regulatorPrivate.h"
 #include <plog.h>
 
 #define LOG_LOCAL_LEVEL P_LOG_INFO
@@ -102,7 +103,10 @@ bool reg_tcpModbusRequest(void** readdata, uint16_t* buflen){
 }
 
 bool reg_tcpModbusClosedConnection(void){
-	reg_modbusTunnelEnable(false);
+	if(reg_getremote()){
+		reg_enableSet(false);
+		reg_modbusTunnelEnable(false);
+	}
 	return true;
 }
 
