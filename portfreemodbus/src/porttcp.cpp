@@ -7,6 +7,8 @@
 #include "lwip/api.h"
 #include "lwip/ip.h"
 #include "lwip/netif.h"
+#include "lwip/tcp.h"
+#include "lwip/tcpip.h"
 #include <prmSystem.h>
 #include <plog.h>
 #include <hal/flash.h>
@@ -233,10 +235,15 @@ BOOL xMBPortTCPPoll(void){
 			newconn = nullptr;
 			return FALSE;
 		}
-		else if(err == ERR_TIMEOUT){
-			P_LOGI(logTag, "Connection, Remote IP address: %s", ipaddr_ntoa(&newconn->pcb.ip->remote_ip));
-			netconn_set_recvtimeout(conn, 1000/*ms*/);
+		netconn_set_recvtimeout(newconn, 1000/*ms*/);
+		LOCK_TCPIP_CORE();
+		if(newconn->pcb.tcp != nullptr){ // It is null if the connection is already aborted
+			P_LOGI(logTag, "Connection, Remote IP address: %s", ipaddr_ntoa(&newconn->pcb.tcp->remote_ip));
+			// Detect a lost client, netconn_recv() returns an error after that
+			ip_set_option(newconn->pcb.tcp, SOF_KEEPALIVE);
+			newconn->pcb.tcp->keep_idle = 10000/*ms*/;
 		}
+		UNLOCK_TCPIP_CORE();
 	}
 	xMBPortEventPost(EV_FRAME_RECEIVED);
 	return TRUE;
@@ -273,12 +280,13 @@ BOOL xMBTCPPortGetRequest(UCHAR **ppucMBTCPFrame, USHORT *usTCPLength){
 				*usTCPLength = 0;
 			}
 		}else if(res == ERR_TIMEOUT){
-			bool up = netif_is_link_up(netif_default) ? true : false;
-			if(!up){
-				P_LOGW(logTag, "Read timeout, link %s", up ? "Up" : "Down");
+			if(!netif_is_link_up(netif_default)){
+				P_LOGW(logTag, "Read timeout, link Down");
+				netconn_delete(newconn);
+				newconn = nullptr;
 				reg_tcpModbusClosedConnection();
-				return FALSE;
 			}
+			return FALSE; // There is no request
 		}
 		else{
 			P_LOGW(logTag, "Error in netconn_recv (%i), %s", res, lwip_strerr(res));
