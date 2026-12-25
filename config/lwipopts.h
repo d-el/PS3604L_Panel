@@ -366,6 +366,12 @@
  */
 #define LWIP_SO_RCVTIMEO				1
 
+/**
+ * LWIP_TCP_KEEPALIVE==1: Enable keep_intvl and keep_cnt of a connection, which
+ * are used with the option SOF_KEEPALIVE.
+ */
+#define LWIP_TCP_KEEPALIVE				1
+
 /*-------------------------------------
    ---------- Socket options ----------
    ------------------------------------

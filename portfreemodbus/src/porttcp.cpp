@@ -239,9 +239,11 @@ BOOL xMBPortTCPPoll(void){
 		LOCK_TCPIP_CORE();
 		if(newconn->pcb.tcp != nullptr){ // It is null if the connection is already aborted
 			P_LOGI(logTag, "Connection, Remote IP address: %s", ipaddr_ntoa(&newconn->pcb.tcp->remote_ip));
-			// Detect a lost client, netconn_recv() returns an error after that
+			// Detect a lost client in 15 s, netconn_recv() returns an error after that
 			ip_set_option(newconn->pcb.tcp, SOF_KEEPALIVE);
 			newconn->pcb.tcp->keep_idle = 10000/*ms*/;
+			newconn->pcb.tcp->keep_intvl = 1000/*ms*/;
+			newconn->pcb.tcp->keep_cnt = 5;
 		}
 		UNLOCK_TCPIP_CORE();
 	}
