@@ -12,6 +12,7 @@
  */
 #include "stdio.h"
 #include "stdbool.h"
+#include "stddef.h"
 #include "string.h"
 #include "assert.h"
 #include "regulatorConnTSK.h"
@@ -38,14 +39,37 @@ typedef struct __attribute__((packed)){
 
 tcpModbusPacket_t tcpModbusPacket;
 
+/*!****************************************************************************
+ * @brief	Check that the whole request is received and it fits the buffer together with CRC
+ */
+static bool isRequestValid(const void* data, uint16_t size){
+	const size_t headerLen = offsetof(MBAPheader_t, UnitIdentifier);
+	const size_t lenMin = 2; // Unit identifier and function code
+	const size_t lenMax = sizeof(tcpModbusPacket_t) - headerLen - 2/*CRC*/;
+	MBAPheader_t header;
+
+	if(size < sizeof(header)){
+		return false;
+	}
+	memcpy(&header, data, sizeof(header));
+	uint16_t len = __builtin_bswap16/*ntoh*/(header.Length);
+	return len >= lenMin && len <= lenMax && len <= size - headerLen;
+}
+
 bool reg_tcpModbusRequest(void** readdata, uint16_t* buflen){
+	if(!isRequestValid(*readdata, *buflen)){
+		P_LOGW(logTag, "wrong request (%"PRIu16")", *buflen);
+		*buflen = 0; // No response
+		return false;
+	}
 	reg_modbusTunnelEnable(true);
 	if(LOG_LOCAL_LEVEL >= P_LOG_DEBUG){
 		plog_hexdumpcolumn(*readdata, *buflen, 32);
 	}
-	memcpy(&tcpModbusPacket, *readdata, *buflen <= sizeof(tcpModbusPacket_t) ? *buflen : 0);
-
+	memcpy(&tcpModbusPacket.MBAPheader, *readdata, sizeof(MBAPheader_t));
 	uint16_t len = __builtin_bswap16/*ntoh*/(tcpModbusPacket.MBAPheader.Length);
+	memcpy(&tcpModbusPacket, *readdata, offsetof(MBAPheader_t, UnitIdentifier) + len);
+
 	if(reg_modbusTunnelRequest((uint8_t*)&tcpModbusPacket.MBAPheader.UnitIdentifier, &len)){
 		size_t lentowrite = 6 + len;
 		tcpModbusPacket.MBAPheader.Length = __builtin_bswap16(len);
