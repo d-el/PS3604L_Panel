@@ -60,12 +60,19 @@ static void interconnect_recv(void *arg, struct udp_pcb* pcb, struct pbuf *p, co
 		Prm::trackingStatus.val = 1;
 		bool regenable = false;
 		reg_enableGet(&regenable);
-		if(regenable != trk->enabled){
-			reg_enableSet(trk->enabled);
+		// Switch off before the change of the targets, switch on after it
+		bool ready = true;
+		if(regenable && !trk->enabled){
+			ready = reg_enableSet(false);
 		}
-		reg_currentSet(trk->current_set);
-		reg_voltageSet(trk->voltage_set);
-		reg_crangeSet((regCrange_t)trk->crange);
+		if(ready){
+			reg_currentSet(trk->current_set);
+			reg_voltageSet(trk->voltage_set);
+			reg_crangeSet((regCrange_t)trk->crange);
+			if(!regenable && trk->enabled){
+				reg_enableSet(true);
+			}
+		}
 	}
 	pbuf_free(p);
 	readed = false;

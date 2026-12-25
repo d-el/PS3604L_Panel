@@ -349,17 +349,11 @@ static bool isExpired(const command_t *cmd){
 }
 
 /*!****************************************************************************
- * @brief	Execute one command from the queue.
+ * @brief	Execute the command.
  *			Pointers of the command are valid only before expireTime, so they are used
  *			under the mutex after check of the time, and the exchange goes via own buffer
  */
-static void processCommand(modbus_t *ctx){
-	command_t command;
-
-	if(xQueueReceive(commandQueue, &command, 0) != pdPASS){
-		return;
-	}
-
+static void processCommand(modbus_t *ctx, command_t command){
 	uint16_t buf[command.writeNum > command.readNum ? command.writeNum : command.readNum];
 	xSemaphoreTake(regulatorMutex, portMAX_DELAY);
 	bool expired = isExpired(&command);
@@ -425,6 +419,10 @@ void regulatorConnTSK(void *pPrm){
 	readRegs(ctx, 0x0000, &regVersion, 6, 16);
 
 	while(1){
+		// Take the command before the targets, so the targets set before the command are written before it
+		command_t command;
+		bool isCommand = xQueueReceive(commandQueue, &command, 0) == pdPASS;
+
 		xSemaphoreTake(regulatorMutex, portMAX_DELAY);
 		regTarget_t lpcalRegTarget = regTarget;
 		xSemaphoreGive(regulatorMutex);
@@ -442,7 +440,9 @@ void regulatorConnTSK(void *pPrm){
 		}
 
 		// Process command
-		processCommand(ctx);
+		if(isCommand){
+			processCommand(ctx, command);
+		}
 
 		// Read enable state
 		if(readRegs(ctx, 0x010B, &enabled, 1, 3)){

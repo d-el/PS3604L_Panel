@@ -129,10 +129,10 @@ ItemState PrepareU(const MenuItem* m){
 	bool result = reg_dacMaxValueGet(&dacMaxValue);
 	if(result){
 		Prm::Idac.val = dacMaxValue / 4;
-		reg_modeSet(reg_raw);
-		reg_enableSet(true);
 		reg_dacCurrentSet(Prm::Idac.val);
-		result = reg_dacVoltageSet(Prm::Udac.val);
+		reg_dacVoltageSet(Prm::Udac.val);
+		reg_modeSet(reg_raw);
+		result = reg_enableSet(true); // After the targets
 	}
 	if(result){
 		return ItemState { true, "" };
@@ -153,10 +153,10 @@ ItemState PrepareMicroI(const MenuItem* m){
 	if(result){
 		Prm::Idac.val = dacMaxValue / 32;
 		Prm::Udac.val = 0;
-		reg_modeSet(reg_raw);
-		reg_enableSet(true);
 		reg_dacCurrentSet(Prm::Idac.val);
-		result = reg_dacVoltageSet(Prm::Udac.val);
+		reg_dacVoltageSet(Prm::Udac.val);
+		reg_modeSet(reg_raw);
+		result = reg_enableSet(true); // After the targets
 	}
 	if(result){
 		return ItemState { true, "" };
@@ -177,10 +177,10 @@ ItemState PrepareI(const MenuItem* m){
 	if(result){
 		Prm::Udac.val = dacMaxValue / 4;
 		Prm::Idac.val = 0;
-		reg_modeSet(reg_raw);
-		reg_enableSet(true);
 		reg_dacCurrentSet(Prm::Idac.val);
-		result = reg_dacVoltageSet(Prm::Udac.val);
+		reg_dacVoltageSet(Prm::Udac.val);
+		reg_modeSet(reg_raw);
+		result = reg_enableSet(true); // After the targets
 	}
 	if(result){
 		return ItemState { true, "" };
@@ -194,10 +194,10 @@ ItemState PrepareI(const MenuItem* m){
  */
 ItemState PrepareWireResistance(const MenuItem* m){
 	(void)m;
-	reg_modeSet(reg_limitation);
-	reg_enableSet(true);
+	reg_voltageSet(5000000);
 	reg_currentSet(3000000);
-	bool regstate = reg_voltageSet(5000000);
+	reg_modeSet(reg_limitation);
+	bool regstate = reg_enableSet(true); // After the targets
 	if(regstate){
 		return ItemState { true, "" };
 	}else{
